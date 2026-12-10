@@ -47,3 +47,40 @@ header .brand{flex:1}header .quiet{padding:6px;min-width:38px}.menu-item{display
 .vocabulary-summary .token { min-height: 24px; padding-block: 2px; }
 .vocabulary-summary .related-meaning { margin: 0; }
 .vocabulary-grid .related-actions { padding: 0 4px 5px; }
+
+
+.vocabulary-groups {
+  display: grid;
+  gap: 6px;
+}
+.vocabulary-topic-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 14px;
+  list-style: none;
+  cursor: pointer;
+}
+.vocabulary-topic-heading::-webkit-details-marker { display: none; }
+.vocabulary-topic-heading strong {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vocabulary-topic-heading::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg);
+}
+.vocabulary-topic[open] > .vocabulary-topic-heading::after {
+  transform: translateY(-2px) rotate(45deg);
+}
