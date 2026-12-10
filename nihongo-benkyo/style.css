@@ -84,3 +84,22 @@ header .brand{flex:1}header .quiet{padding:6px;min-width:38px}.menu-item{display
 .vocabulary-topic[open] > .vocabulary-topic-heading::after {
   transform: translateY(-2px) rotate(45deg);
 }
+
+
+.particle-example {
+  justify-content: flex-start;
+  gap: 8px;
+}
+.particle-example-word {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  text-align: center;
+}
+.particle-example-word small { font-size: 11px; }
+.particle-example .token { min-height: 30px; font-size: 15px; padding-block: 4px; }
+.particle-example .token.end { min-width: 0; }
+.particle-example .token-jp { font-size: 12px; }
