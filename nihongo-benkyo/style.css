@@ -20,10 +20,30 @@ header .brand{flex:1}header .quiet{padding:6px;min-width:38px}.menu-item{display
 .vocabulary-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 8px 0;
+  gap: 6px;
+  margin: 6px 0;
 }
 .vocabulary-grid .related-word {
-  padding: 8px 6px;
+  display: block;
+  padding: 0;
   text-align: center;
 }
+.vocabulary-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 6px;
+  list-style: none;
+  cursor: pointer;
+}
+.vocabulary-summary::-webkit-details-marker { display: none; }
+.vocabulary-summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+.vocabulary-summary .token-pair { gap: 2px; }
+.vocabulary-summary .token { min-height: 24px; padding-block: 2px; }
+.vocabulary-summary .related-meaning { margin: 0; }
+.vocabulary-grid .related-actions { padding: 0 4px 5px; }
