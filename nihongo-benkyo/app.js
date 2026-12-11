@@ -36,7 +36,7 @@ const audioBtn=t=>{let b=btn("▶",()=>audio(t));b.setAttribute("aria-label","Li
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function scopeControl(){let sel=el("select");sel.setAttribute("aria-label","Study scope");const opts=[["all","All lessons"],...lessons.map(l=>[String(l.id),titleId(l.id)+" · "+l.title])];for(const [v,t] of opts){let o=el("option","",t);o.value=v;sel.append(o)}sel.value=String(prefs.scope);sel.onchange=()=>{prefs.scope=sel.value;storePrefs();search="";category="all";resetDeck();render()};return sel}
 function chooseScope(id){prefs.scope=String(id);storePrefs();search="";category="all";resetDeck()}
-function nav(to){view=to;if(reloadPending&&to!=="practice"&&to!=="reader"&&to!=="blanks"&&to!=="builder"&&to!=="review"&&to!=="listen"&&!busy){location.reload();return;}search="";category="all";if(to==="practice")resetDeck();if(to==="blanks")resetBlanks();if(to!=="reader"&&pdfURL){URL.revokeObjectURL(pdfURL);pdfURL=""}render();window.scrollTo(0,0)}
+function nav(to){view=to;if(reloadPending&&to!=="practice"&&to!=="reader"&&to!=="blanks"&&to!=="builder"&&to!=="review"&&to!=="listen"&&!busy){location.reload();return;}search="";category="all";if(to==="grammar")grammarTab="lesson";if(to==="practice")resetDeck();if(to==="blanks")resetBlanks();if(to!=="reader"&&pdfURL){URL.revokeObjectURL(pdfURL);pdfURL=""}render();window.scrollTo(0,0)}
 function openReader(id){readerId=id;pageIndex=0;view="reader";render();window.scrollTo(0,0)}
 function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open("nihongo-benkyo-local-v1",1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("lessons"))r.result.createObjectStore("lessons",{keyPath:"id"})};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 function readDB(){return new Promise((resolve,reject)=>{let r=db.transaction("lessons").objectStore("lessons").getAll();r.onsuccess=()=>resolve(r.result.sort((a,b)=>a.id-b.id));r.onerror=()=>reject(r.error)})}
@@ -278,7 +278,7 @@ let t=activeTemplate;main.append(row(btn("‹ Patterns",()=>{activeTemplate=null
 if(templateSlot>=0){let slot=templateSlot,x=t.s.tokens[slot],pool=templateOptions(x);let panel=card(row(el("h3","","Choose "+templateLabel(x)),btn("Close",()=>{templateSlot=-1;render()})));let input=el("input","full");input.type="search";input.placeholder="Search romaji or English";let items=el("div","template-bank");let draw=()=>{items.replaceChildren();let q=normalize(input.value);for(let w of pool.filter(w=>normalize(w.ro+" "+w.jp+" "+w.en).includes(q))){let b=btn("",()=>{templateValues[slot]=w;templateSlot=-1;render()},"builder-option");b.append(studyToken(w.jp,w.type,w.ro),el("small","",w.en||"Lesson "+titleId(w.lesson)));items.append(b)}};input.oninput=draw;panel.append(input,items);main.append(panel);draw()}else if(!complete)main.append(para("Tap any empty shape to choose a word or connector.","muted"))}
 
 
-let currentLesson=load("nb.currentLesson",1),reviewRecords=load("nb.reviewRecords",{}),reviewSession=[],reviewIndex=0,reviewReveal=false,reviewStarted=false,grammarTab="particles",trainerVerb="",builderTopic="all",myWords=load("nb.myWords",[]),mySentences=load("nb.mySentences",[]);
+let currentLesson=load("nb.currentLesson",1),reviewRecords=load("nb.reviewRecords",{}),reviewSession=[],reviewIndex=0,reviewReveal=false,reviewStarted=false,grammarTab="lesson",trainerVerb="",builderTopic="all",myWords=load("nb.myWords",[]),mySentences=load("nb.mySentences",[]);
 function menuItem(title,desc,fn){let b=btn("",fn,"menu-item");b.append(add(el("span","grow"),el("strong","",title),el("small","",desc)),el("span","menu-chevron","›"));return b}
 function launchLesson(id,to){currentLesson=Number(id);save("nb.currentLesson",currentLesson);chooseScope(id);builderScope="only:"+id;blankScope=builderScope;activeTemplate=null;templateSlot=-1;save("nb.builderScope",builderScope);save("nb.blankScope",blankScope);nav(to)}
 function home3(){header("Let's study Japanese","Small steps, every day.");let l=findLesson(currentLesson)||lessons[0];if(l){let p=progress([l]);main.append(card(el("small","eyebrow","Continue learning"),el("h2","","Lesson "+titleId(l.id)+" · "+l.title),bar(p.learned,p.words),para(p.learned+" / "+p.words+" words learned","muted"),btn("Continue lesson",()=>launchLesson(l.id,"lesson"),"primary full")))}else main.append(card(para("No lessons available."),btn("Import lesson pack",()=>fileInput.click(),"primary full")));let grid=el("div","grid");for(let [t,d,v] of [["Vocabulary","Learn related words","words"],["Grammar","Particles & verb forms","grammar"],["Build sentences","Create your own sentences","builder"],["Daily review","Practice difficult words","review"]]){let b=btn("",()=>nav(v),"tile");b.append(el("strong","",t),el("small","",d));grid.append(b)}main.append(grid,menuItem("My course",lessons.length+" lessons",()=>nav("lessons")),menuItem("My words & sentences","Your personal collection",()=>nav("mine")));let p=progress(lessons);main.append(card(el("h3","","Overall progress"),bar(p.learned,p.words),para(p.learned+" / "+p.words+" words · "+p.slearned+" / "+p.sentences+" sentences","muted")))}
@@ -286,21 +286,100 @@ function lessonLibrary(){header("Lessons","Choose a lesson to study.");for(let l
 function lessonPage(){let l=findLesson(currentLesson);if(!l){lessonLibrary();return}main.append(btn("‹ All lessons",()=>nav("lessons")));header("Lesson "+titleId(l.id),l.title);let p=progress([l]);main.append(card(bar(p.learned,p.words),para(p.learned+" / "+p.words+" words learned","muted")));for(let [t,d,v] of [["Study material",(l.pdf||l.pdfPath)?"Original PDF":"Interactive lesson notes · original PDF not attached","notes"],["Vocabulary","Related words, pronunciation","words"],["Grammar","Particles and conjugation","grammar"],["Example sentences","Read and listen","sentences"],["Sentence Builder","Create your own sentences","builder"],["Practice","Flashcards and quizzes","practice"]])main.append(menuItem(t,d,()=>launchLesson(l.id,v)))}
 function notesPage(){let l=findLesson(currentLesson);if(!l){lessonLibrary();return}header("Lesson "+titleId(l.id)+" · Study material",l.title);main.append(btn("‹ Lesson",()=>nav("lesson")));if(l.pdf||l.pdfPath)main.append(btn("Open original PDF",()=>openReader(l.id),"primary full"));else main.append(card(para("Original PDF not attached. Read the interactive lesson notes below.","muted"),btn("Attach original PDF",()=>{pdfTarget=l.id;pdfInput.click()},"full")));main.append(el("h2","","Vocabulary"));const words=entries("words",[l]);
 vocabularyGroups(main,words,false);main.append(el("h2","","Example sentences"));for(let s of l.sentences)main.append(card(sentenceLine(s),para(s.en),btn("▶ Listen",()=>audio(sentenceText(s)))));}
+const lessonGrammar={
+  1:[
+    ["Introducing yourself","Use your name followed by desu. Use hajimemashite when meeting someone for the first time.","Hajimemashite.","Yaruda desu."],
+    ["Asking someone’s name","Wa introduces the topic. Nan means “what”, and ka marks the polite question.","Onamae wa nan desu ka?"],
+    ["Yes and no answers","Start with hai for yes or iie for no. After iie, you can give the correct information.","Gakusei desu ka?","Iie, kaishain desu."]
+  ],
+  2:[
+    ["Country, nationality and language","Use the country name on its own for the place. Add -jin for nationality or -go for a language.","Okuni wa dochira desu ka?","Cheko desu.","Watashi wa Cheko-jin desu."],
+    ["Talking about languages","Use language + o + hanashimasu to say what language you speak.","Chekogo o hanashimasu.","Nihongo o hanashimasu."],
+    ["Making a polite request","Use the te-form + kudasai to ask someone to do something.","Yaruda to yonde kudasai.","Namae o kaite kudasai."]
+  ],
+  3:[
+    ["Asking how someone is","Ogenki desu ka? is a polite way to ask how someone is. In your reply, use genki desu.","Ogenki desu ka?","Hai, genki desu."],
+    ["Weekdays in the present and past","Use nan-yōbi for “what day of the week”. Use desu for today or tomorrow and deshita for yesterday.","Kyō wa nan-yōbi desu ka?","Kinō wa nan-yōbi deshita ka?"],
+    ["Time expressions","Use ni after a specific weekday in this pattern. Relative time words such as ashita can stand on their own.","Nichiyōbi ni Nihongo o benkyō shimasu.","Ashita gakkō e ikimasu."]
+  ],
+  4:[
+    ["Asking what year it is","Use nan-nen to ask the year. In the answer, put -nen after the year number.","Kotoshi wa nan-nen desu ka?","Rainen wa nisen nijūnana-nen desu."],
+    ["Asking where someone is going","Doko means “where”. Use e after the destination, followed by ikimasu.","Doko e ikimasu ka?","Hon’ya e ikimasu."],
+    ["Connecting nouns with no","No connects the place or group to the noun that follows. Igirisu no gakkō means “a school in the UK” in this example.","Igirisu no gakkō e ikimashita."]
+  ],
+  5:[
+    ["Going and coming","Use ikimasu for going and kimasu for coming. Put e after the destination.","Nihon e ikimasu.","Ashita koko e kimasu ka?"],
+    ["Past and non-past","Use -mashita for completed past actions. With ashita, the -masu form refers to tomorrow.","Kinō kōen e ikimashita.","Ashita sūpā e ikimasu."],
+    ["Making a suggestion","Use -mashō to suggest doing something together.","Eigakan e ikimashō."]
+  ],
+  6:[
+    ["Negative and past negative","Use -masen for a negative non-past action and -masen deshita for a negative past action.","Iie, ikimasen.","Iie, ikimasen deshita."],
+    ["Saying “nowhere”","Use doko e mo with a negative movement verb to say you did not go anywhere or will not go anywhere.","Doko e mo ikimasen deshita.","Ashita doko e mo ikimasen."],
+    ["Humble and respectful movement verbs","Mairimasu is a humble way to talk about your own movement. Irasshaimasu is respectful when speaking about another person.","Ashita kaisha e mairimasu.","Tanaka-san wa nanji ni irasshaimasu ka?"]
+  ],
+  7:[
+    ["Food and drink as objects","Put o after the food or drink. Use tabemasu for eating and nomimasu for drinking.","Sushi o tabemasu.","Ocha o nomimasu."],
+    ["Asking what someone had","Use nani o for “what” as the object. Use -mashita when asking about a completed action.","Kinō nani o tabemashita ka?","Kinō rāmen o tabemashita."],
+    ["Negative past of an action","Use -masen deshita to say you did not do something.","Kēki o tabemasen deshita."]
+  ],
+  8:[
+    ["Choosing a verb for clothes","Use kimasu for upper-body clothes and hakimasu for footwear and items such as trousers.","Tī shatsu o kimasu.","Kutsu o hakimasu.","Zubon o hakimasu."],
+    ["Destination and place of action","Use e for where you go and de for where an action takes place.","Resutoran e ikimasu.","Resutoran de tabemasu."],
+    ["Answering a past yes/no question","You can answer with hai + the past verb or iie + the negative past verb. You can leave out the object when it is understood.","Kinō nattō o tabemashita ka?","Iie, tabemasen deshita."]
+  ],
+  9:[
+    ["Making verbs with suru","Combine an activity noun with suru. In polite speech, suru becomes shimasu, or shimashita in the past.","Ie de benkyō shimasu.","Resutoran de shokuji shimashita."],
+    ["Asking where an action happens","Use doko de to ask where. Replace doko with the place in your answer.","Doko de benkyō shimasu ka?","Ie de benkyō shimasu."],
+    ["Talking about plans","Konban sets the time. Nani o shimasu ka? asks what someone is going to do.","Konban nani o shimasu ka?","Konban ie de ryōri shimasu."]
+  ],
+  10:[
+    ["Talking about shopping","Use o for the item and de for the place where you buy it. Kaimashita is the polite past of kau.","Nani o kaimashita ka?","Kinō depāto de kutsu o kaimashita."],
+    ["Past descriptions","For regular i-adjectives, replace the final -i with -katta for the past, then add desu for polite speech.","Oishikatta desu ka?","Kutsu wa takakatta desu."],
+    ["Stating the price","Use the item + wa + amount in yen + desu.","Kēki wa roppyaku-en desu."]
+  ],
+  11:[
+    ["Present and past i-adjectives","Yasui is the non-past form. Replace the final -i with -katta to get yasukatta.","Yasui desu.","Yasukatta desu."],
+    ["Negative i-adjectives","Replace the final -i with -ku and add nai for the plain non-past negative. Nakatta is past negative. Arimasen deshita is another polite past-negative ending.","Yasuku nai.","Iie, takaku nakatta desu.","Yasuku arimasen deshita."],
+    ["The irregular adjective ii","Ii means “good”. Its past form is yokatta, based on yoi.","Ii shatsu desu ne.","Hai, yokatta desu."]
+  ],
+  12:[
+    ["Putting an adjective before a noun","Use an i-adjective directly before the noun. Use na between a na-adjective and a noun, as in suki na tabemono.","Oishii pan o tabemasu.","Suki na tabemono wa nan desu ka?"],
+    ["Describing something with a na-adjective","Use the adjective without na before desu or deshita.","Toshokan wa shizuka desu.","Machi wa nigiyaka deshita."],
+    ["Saying what you like","Use the thing you like + ga + suki desu. Daisuki makes the preference stronger.","Sushi ga suki desu.","Sakkā ga daisuki desu."]
+  ],
+  13:[
+    ["Asking about favorites","Use suki na + category + wa nan desu ka? to ask for a favorite food, drink or sport.","Suki na supōtsu wa nan desu ka?","Ocha ga suki desu."],
+    ["Joining adjectives","Use de after a na-adjective. For a regular i-adjective, replace the final -i with -kute.","Shizuka de kirei desu.","Yasukute oishii desu."],
+    ["Joining nouns with to","Use to between the two things you are listing before ga suki desu.","Sushi to rāmen ga suki desu."]
+  ],
+  14:[
+    ["Asking about the weather","Use dō desu ka? to ask what the weather is like. For the past, use dō deshita ka?","Kyō no tenki wa dō desu ka?","Kinō no tenki wa dō deshita ka?","Kinō wa ame deshita."],
+    ["Saying what you understand","Use ga with wakarimasu to mark what you understand. Sukoshi means “a little”.","Nihongo ga wakarimasu ka?","Sukoshi wakarimasu."],
+    ["Counting people","Use nan-nin to ask how many people. San-nin is three and yo-nin is four.","Nan-nin desu ka?","San-nin desu.","Yo-nin desu."]
+  ],
+  15:[
+    ["Your family and someone else’s","Use terms such as haha and chichi when talking about your own parents to someone outside your family. Use okāsan and otōsan when asking about their parents.","Okāsan wa ogenki desu ka?","Hai, haha wa genki desu.","Hai, chichi wa genki desu."],
+    ["Counting and listing family","Use nan-nin to ask how many people are in the family. Join family members with to.","Gokazoku wa nan-nin desu ka?","Tsuma to musuko to musume to watashi desu."],
+    ["Saying who you have in your family","Use a person + ga imasu to say you have that family member. Irasshaimasu is the respectful form used in the question.","Gokyōdai wa irasshaimasu ka?","Hai, ane ga imasu."]
+  ],
+  16:[
+    ["Asking and saying someone’s age","Use nan-sai for “how old”. Oikutsu is a more polite option. Use the age followed by desu in your answer.","Nan-sai desu ka?","Oikutsu desu ka?","Yonjū-ni-sai desu."],
+    ["Asking the day of the week","Use nan-yōbi. Kyō means today and ashita means tomorrow. Wa marks the time you are asking about.","Kyō wa nan-yōbi desu ka?","Ashita wa mokuyōbi desu."],
+    ["Asking the full date","Ask nan-gatsu nan-nichi for the month and day. Say the month before the day. Kokonoka is the ninth day of the month.","Kyō wa nan-gatsu nan-nichi desu ka?","Kyō wa jūni-gatsu kokonoka desu."]
+  ]
+};
+
 const particleGuide=[
-  ["へ","e","Direction","Use with a destination and movement verb.",
-    [["学校","noun","gakkō"],["へ","part","e"],["行きます","verb","ikimasu"]],"I go to school."],
-  ["を","o","Object","Marks the object of an action.",
-    [["寿司","noun","sushi"],["を","part","o"],["食べます","verb","tabemasu"]],"I eat sushi."],
-  ["で","de","Place of action","Marks where an action happens.",
-    [["家","noun","ie"],["で","part","de"],["勉強します","suruverb","benkyō shimasu"]],"I study at home."],
-  ["が","ga","Likes / focus","Marks the thing you like in this pattern.",
-    [["コーヒー","noun","kōhī"],["が","part","ga"],["好き","na","suki"],["です","end","desu"]],"I like coffee."],
-  ["は","wa","Topic","Introduces what you are talking about.",
-    [["今日","time","kyō"],["は","part","wa"],["月曜日","time","getsuyōbi"],["です","end","desu"]],"Today is Monday."],
-  ["の","no","Relationship","Connects nouns, including possession.",
-    [["私","noun","watashi","Pronoun"],["の","part","no"],["名前","noun","namae"]],"My name."],
-  ["か","ka","Question","Add at the end of a polite question.",
-    [["行きます","verb","ikimasu"],["か","part","ka"]],"Are you going?"]
+  ["へ","e","Direction","Use after a destination with a movement verb."],
+  ["を","o","Object","Marks the object of an action."],
+  ["で","de","De in context","De can mark the place of an action. Between adjectives, it can link descriptions."],
+  ["が","ga","Ga in context","Ga can mark the subject. It also marks what you like or understand in patterns with suki or wakarimasu."],
+  ["は","wa","Topic","Introduces what you are talking about."],
+  ["の","no","Relationship","Connects nouns, including possession."],
+  ["か","ka","Question","Add at the end of a polite question."],
+  ["に","ni","Ni in context","Ni can mark a specific time, a destination or a place of residence."],
+  ["と","to","To in context","To can join nouns or mark a quoted name or expression."],
+  ["も","mo","Mo in context","Mo often means “also”. After doko e with a negative verb, it gives the meaning “nowhere”."]
 ];
 function particleExample(tokens){
   const example=el("div","cardline particle-example");
@@ -311,12 +390,77 @@ function particleExample(tokens){
   }
   return example;
 }
-function grammarPage(){header("Grammar","Classroom patterns and forms.");const tabs=actions(...[["particles","Particles"],["verbs","Verb trainer"],["patterns","Patterns"]].map(([v,t])=>btn(t,()=>{grammarTab=v;render()},grammarTab===v?"selected":"")));
-main.append(tabs);if(grammarTab==="particles"){
-for(const [jp,ro,title,rule,example,en] of particleGuide){
-  main.append(card(row(studyToken(jp,"part",ro),el("strong","",title)),para(rule,"muted"),particleExample(example),para(en)));
+function grammarExample(example){
+  return example.tokens.every(token=>token[2])?particleExample(example.tokens):sentenceLine(example);
 }
-return}if(grammarTab==="patterns"){main.append(menuItem("Sentence patterns","Choose statements or questions",()=>nav("builder")));return}let map=new Map();for(let l of chosen())for(let s of l.sentences)for(let t of s.tokens)if(["verb","suruverb"].includes(t[1])&&t[0].endsWith("ます")&&t[2]?.endsWith("masu"))map.set(t[0],{jp:t[0],ro:t[2]});for(let l of chosen())for(let w of l.words){let jp=w.polite||w.jp;if(["verb","suruverb"].includes(w.type)&&jp.endsWith("ます")&&w.romaji.endsWith("masu"))map.set(jp,{jp,ro:w.romaji})}let vs=[...map.values()];if(!vs.length){main.append(para("No polite verbs found in this lesson."),btn("Show all lessons",()=>{chooseScope("all");render()}));return}let v=vs.find(x=>x.jp===trainerVerb)||vs[0];let sel=el("select","full");for(let x of vs){let o=el("option","",x.ro);o.value=x.jp;sel.append(o)}sel.value=v.jp;sel.onchange=()=>{trainerVerb=sel.value;render()};main.append(scopeControl(),sel);for(let [name,j,r] of [["Present / future","ます","masu"],["Negative","ません","masen"],["Past","ました","mashita"],["Past negative","ませんでした","masen deshita"],["Let's…","ましょう","mashō"]]){let jp=v.jp.slice(0,-2)+j,ro=v.ro.slice(0,-4)+r;main.append(card(el("small","",name),row(studyToken(jp,"verb",ro),audioBtn(jp))))}}
+function grammarPage(){
+  const lesson=findLesson(currentLesson)||lessons[0];
+  if(!lesson){header("Grammar","Open a lesson first.");return}
+  main.append(btn("‹ Lesson "+titleId(lesson.id),()=>launchLesson(lesson.id,"lesson")));
+  header("Grammar · Lesson "+titleId(lesson.id),lesson.title);
+  main.append(actions(...[["lesson","Lesson grammar"],["particles","Particles"],["verbs","Verb trainer"]]
+    .map(([tab,title])=>btn(title,()=>{grammarTab=tab;render()},grammarTab===tab?"selected":""))));
+
+  const byRomaji=new Map(lesson.sentences.map(example=>[normalize(example.romaji),example]));
+  const topics=(lessonGrammar[lesson.id]||[]).map(([title,rule,...readings])=>({
+    title,rule,examples:readings.map(reading=>byRomaji.get(normalize(reading))).filter(Boolean)
+  })).filter(topic=>topic.examples.length);
+
+  if(grammarTab==="lesson"){
+    for(const {title,rule,examples} of topics){
+      const panel=card(el("h3","",title),para(rule,"muted"));
+      for(const example of examples)panel.append(grammarExample(example),para(example.en));
+      main.append(panel);
+    }
+    if(!topics.length){
+      const examples=lesson.sentences.slice(0,4);
+      for(const example of examples)main.append(card(sentenceLine(example),para(example.en)));
+      if(!examples.length)main.append(para("No grammar examples are available for this lesson."));
+    }
+    main.append(menuItem("Practice these sentence patterns","Open Sentence Builder for this lesson",()=>launchLesson(lesson.id,"builder")));
+    return;
+  }
+  if(grammarTab==="particles"){
+    const examples=[...topics.flatMap(topic=>topic.examples),...lesson.sentences];
+    let shown=0;
+    for(const [jp,ro,title,rule] of particleGuide){
+      const example=examples.find(sentence=>sentence.tokens.some(t=>t[0]===jp&&t[1]==="part"));
+      if(!example)continue;
+      main.append(card(row(studyToken(jp,"part",ro),el("strong","",title)),para(rule,"muted"),grammarExample(example),para(example.en)));
+      shown++;
+    }
+    if(!shown)main.append(para("No particle examples are available for this lesson."));
+    return;
+  }
+  grammarVerbTrainer(lesson);
+}
+function grammarVerbTrainer(lesson){
+  const verbs=new Map();
+  function addVerb(jp,ro,type){
+    if(["verb","suruverb"].includes(type)&&jp.endsWith("ます")&&ro?.endsWith("masu")){
+      verbs.set(jp,{jp,ro,type});
+    }
+  }
+  for(const sentence of lesson.sentences)for(const [jp,type,ro] of sentence.tokens)addVerb(jp,ro,type);
+  for(const word of lesson.words)addVerb(word.polite||word.jp,word.romaji,word.type);
+  if(!verbs.size){main.append(para("No polite verbs found in this lesson."));return}
+  const verb=verbs.get(trainerVerb)||verbs.values().next().value;
+  const select=el("select","full");
+  select.setAttribute("aria-label","Verb from this lesson");
+  for(const {jp,ro} of verbs.values()){
+    const option=el("option","",ro);
+    option.value=jp;
+    select.append(option);
+  }
+  select.value=verb.jp;
+  select.onchange=()=>{trainerVerb=select.value;render()};
+  main.append(select);
+  for(const [title,japanese,romaji] of [["Present / future","ます","masu"],["Negative","ません","masen"],["Past","ました","mashita"],["Past negative","ませんでした","masen deshita"],["Let's…","ましょう","mashō"]]){
+    const jp=verb.jp.slice(0,-2)+japanese;
+    const ro=verb.ro.slice(0,-4)+romaji;
+    main.append(card(el("small","",title),row(studyToken(jp,verb.type,ro),audioBtn(jp))));
+  }
+}
 function dueWords(){let now=Date.now();return entries("words",lessons).filter(w=>!reviewRecords[key(w)]||reviewRecords[key(w)].due<=now).sort((a,b)=>(reviewRecords[key(a)]?.due||0)-(reviewRecords[key(b)]?.due||0))}
 function reviewPage(){header("Daily review","Review a small batch of words.");if(!reviewStarted){let due=dueWords();main.append(card(el("h2","",due.length+" words ready"),para("Practice up to 15 words per session. Difficult words return sooner.","muted"),btn("Start review",()=>{reviewSession=due.slice(0,15);reviewIndex=0;reviewReveal=false;reviewStarted=true;render()},"primary full")),menuItem("Flashcards & quiz","Choose lesson, direction and mode",()=>nav("practice")),menuItem("Listening","Reveal the Japanese after listening",()=>nav("listen")),menuItem("Fill in the blanks","Complete sentence cards",()=>nav("blanks")));return}let w=reviewSession[reviewIndex];if(!w){main.append(card(el("h2","","Review complete"),para(reviewIndex+" words reviewed"),btn("Back to review",()=>{reviewStarted=false;render()},"primary full")));return}main.append(para((reviewIndex+1)+" / "+reviewSession.length,"muted"),bar(reviewIndex,reviewSession.length));let box=card(wordCard(w),audioBtn(w.polite||w.jp));if(!reviewReveal)box.append(btn("Reveal meaning",()=>{reviewReveal=true;render()},"primary full"));else{box.append(el("h2","",w.en));let g=el("div","grid");for(let [name,days] of [["Again",0.007],["Hard",1],["Good",3],["Easy",7]])g.append(btn(name,()=>{let prev=reviewRecords[key(w)]?.interval||0;let interval=name==="Again"?days:Math.max(days,prev*(name==="Easy"?2.5:name==="Good"?1.8:1.2));reviewRecords[key(w)]={due:Date.now()+interval*86400000,interval};save("nb.reviewRecords",reviewRecords);reviewIndex++;reviewReveal=false;render()}));box.append(g)}main.append(box,btn("End session",()=>{reviewStarted=false;render()}))}
 let listenIndex=0,listenReveal=false;
@@ -325,7 +469,7 @@ function saveMineSentence(cards){let jp=cards.map(w=>w.jp).join(""),ro=cards.map
 function minePage(){header("My collection","Save useful words and your own sentences.");let form=el("form","stack"),jp=el("input"),ro=el("input"),en=el("input");for(let [n,t] of [[jp,"Japanese"],[ro,"Romaji"],[en,"English"]]){n.placeholder=t;n.required=true;form.append(n)}let b=el("button","primary","Add word");b.type="submit";form.append(b);form.onsubmit=e=>{e.preventDefault();if(!jp.value.trim()||!ro.value.trim()||!en.value.trim())return;myWords.push({jp:jp.value.trim(),romaji:ro.value.trim(),en:en.value.trim(),type:"noun"});save("nb.myWords",myWords);render()};main.append(card(el("h3","","My words"),form));myWords.forEach((w,i)=>main.append(card(wordCard(w),para(w.en),actions(audioBtn(w.jp),btn("Remove",()=>{myWords.splice(i,1);save("nb.myWords",myWords);render()})))));main.append(el("h2","","My sentences"));mySentences.forEach((s,i)=>main.append(card(sentenceLine({...s,romaji:s.ro}),para(s.en||"No translation available"),actions(audioBtn(s.jp),btn("Remove",()=>{mySentences.splice(i,1);save("nb.mySentences",mySentences);render()})))))}
 function topicOf(t){let a=t.s.tokens.map(x=>x[0]);if(a.some(x=>/行き|来ます|来ました|来ません/.test(x)))return "Going somewhere";if(a.some(x=>/食べ|飲み/.test(x)))return "Eating & drinking";if(a.some(x=>/好き|嫌い/.test(x)))return "Likes & dislikes";if(a.some(x=>/家族|兄弟|何人/.test(x)))return "Family";if(a.some(x=>/天気|晴れ|雨|雪/.test(x)))return "Weather";if(a.some(x=>/曜日|何歳|誕生日|何月|何日/.test(x)))return "Time & dates";if(t.s.tokens.some(x=>x[1]==="adj"||x[1]==="na"))return "Descriptions";return "Other patterns"}
 
-function settings(){header("Settings","Your device, your study data.");let p=progress(lessons);main.append(card(el("h3","","Study progress"),para(p.learned+" / "+p.words+" words · "+p.slearned+" / "+p.sentences+" sentences"),bar(p.learned,p.words),btn("Export progress",()=>{let blob=new Blob([JSON.stringify({format:"nihongo-progress-v1",known},null,2)],{type:"application/json"});let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="Nihongo_Progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},"full")));let box=card(el("h3","","Lessons"),para("Import additional packs to add new lessons or replace existing lesson IDs. Your learned words and sentences stay marked.","muted"),btn("Import lesson pack",()=>fileInput.click(),"primary full"));main.append(box,card(el("h3","","Display"),btn(prefs.romaji?"Hide rōmaji":"Show rōmaji",()=>{prefs.romaji=!prefs.romaji;storePrefs();render()},"full"),btn(prefs.english?"Hide English in sentence list":"Show English in sentence list",()=>{prefs.english=!prefs.english;storePrefs();render()},"full")),card(el("h3","","Install on your phone"),para("iPhone: open in Safari, tap Share, then Add to Home Screen. Android: open in Chrome, tap the menu, then Install app or Add to Home screen."),para("Study packs and progress are stored locally in this browser or installed app. Import after installation if the browser and installed app use separate storage. Keep your downloaded pack as a backup. Audio depends on device speech support. The app can work offline after its files have been cached successfully.","notice")),card(el("h3","","App updates"),para("Updates are checked automatically when you open or return to the app. Your study progress stays on this device.","muted"),btn("Check for updates",async()=>{await checkAppUpdate();if(!reloadPending){notice="Update check requested. New versions install automatically when available.";render()}},"full")),para("Nihongo Benkyo · v3.2.0","muted"))}
+function settings(){header("Settings","Your device, your study data.");let p=progress(lessons);main.append(card(el("h3","","Study progress"),para(p.learned+" / "+p.words+" words · "+p.slearned+" / "+p.sentences+" sentences"),bar(p.learned,p.words),btn("Export progress",()=>{let blob=new Blob([JSON.stringify({format:"nihongo-progress-v1",known},null,2)],{type:"application/json"});let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="Nihongo_Progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},"full")));let box=card(el("h3","","Lessons"),para("Import additional packs to add new lessons or replace existing lesson IDs. Your learned words and sentences stay marked.","muted"),btn("Import lesson pack",()=>fileInput.click(),"primary full"));main.append(box,card(el("h3","","Display"),btn(prefs.romaji?"Hide rōmaji":"Show rōmaji",()=>{prefs.romaji=!prefs.romaji;storePrefs();render()},"full"),btn(prefs.english?"Hide English in sentence list":"Show English in sentence list",()=>{prefs.english=!prefs.english;storePrefs();render()},"full")),card(el("h3","","Install on your phone"),para("iPhone: open in Safari, tap Share, then Add to Home Screen. Android: open in Chrome, tap the menu, then Install app or Add to Home screen."),para("Study packs and progress are stored locally in this browser or installed app. Import after installation if the browser and installed app use separate storage. Keep your downloaded pack as a backup. Audio depends on device speech support. The app can work offline after its files have been cached successfully.","notice")),card(el("h3","","App updates"),para("Updates are checked automatically when you open or return to the app. Your study progress stays on this device.","muted"),btn("Check for updates",async()=>{await checkAppUpdate();if(!reloadPending){notice="Update check requested. New versions install automatically when available.";render()}},"full")),para("Nihongo Benkyo · v3.2.1","muted"))}
 function render(){main.replaceChildren();for(const b of document.querySelectorAll("nav button")){if(b.dataset.view===(["reader","lesson","notes","words","sentences","grammar"].includes(view)?"lessons":["practice","blanks","listen"].includes(view)?"review":view))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}if(notice){let c=card(para(notice));if(!busy)c.append(btn("Dismiss",()=>{notice="";render()}));main.append(c)}if(view==="home")home3();else if(view==="lessons")lessonLibrary();else if(view==="lesson")lessonPage();else if(view==="notes")notesPage();else if(view==="grammar")grammarPage();else if(view==="review")reviewPage();else if(view==="listen")listeningPage();else if(view==="mine")minePage();else if(view==="reader")reader();else if(view==="words"||view==="sentences")study(view);else if(view==="practice")practice();else if(view==="blanks")fillBlanks();else if(view==="builder")templateBuilder();else settings()}
 for(const b of document.querySelectorAll("nav button"))b.onclick=()=>nav(b.dataset.view);$("#settings-top")?.addEventListener("click",()=>nav("settings"));
 // Honor the theme chosen for the original layout before layouts were merged.
