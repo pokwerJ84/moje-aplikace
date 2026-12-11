@@ -174,3 +174,5 @@ html[data-layout="3"][data-theme="dark"] {
 .study-particle-heading strong { flex:1; }
 .study-particle-heading .token { min-height:22px; padding:2px 8px; font-size:14px; }
 .study-particle .preview-detail { padding:10px 11px; }
+
+.vocabulary-grid.vocabulary-list { grid-template-columns: minmax(0,1fr); }
