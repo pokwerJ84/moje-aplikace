@@ -176,3 +176,5 @@ html[data-layout="3"][data-theme="dark"] {
 .study-particle .preview-detail { padding:10px 11px; }
 
 .vocabulary-grid.vocabulary-list { grid-template-columns: minmax(0,1fr); }
+
+.vocabulary-word.related-word { display: block; }
