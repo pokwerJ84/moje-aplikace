@@ -103,3 +103,74 @@ header .brand{flex:1}header .quiet{padding:6px;min-width:38px}.menu-item{display
 .particle-example .token { min-height: 30px; font-size: 15px; padding-block: 4px; }
 .particle-example .token.end { min-width: 0; }
 .particle-example .token-jp { font-size: 12px; }
+
+
+/* Switchable Nihongo layouts */
+#layout-switch {
+  flex: none;
+  padding: 5px 9px;
+  margin-inline: 4px;
+  border-color: var(--accent);
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+@media(max-width:430px) {
+  header { gap: 2px; }
+  header .brand { min-width: 0; gap: 6px; }
+  header .brand strong { font-size: 14px; line-height: 1.22; }
+  header .brand small { display: none; }
+  header .brand-mark { width: 34px; height: 34px; }
+}
+.course-hero h2 { margin: 4px 0 12px; }
+.home-shortcuts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.home-shortcuts .menu-item { height: 100%; margin: 0; align-items: flex-start; }
+.home-shortcuts small { line-height: 1.3; }
+.home-shortcuts .menu-chevron { line-height: 1; }
+@media(max-width:350px) { .home-shortcuts { grid-template-columns: 1fr; } }
+
+html[data-layout="2"]:not([data-theme="dark"]) {
+  --bg:#f8f3e7; --surface:#fffdf8; --ink:#442c20; --line:#e3d4bd;
+  --muted:#6d5646; --accent:#704833; --soft:#f0e5d5;
+}
+[data-layout="2"] main { max-width: 620px; }
+[data-layout="2"] h1, [data-layout="2"] h2, [data-layout="2"] .brand strong { font-family: Georgia,serif; }
+[data-layout="2"] .card { box-shadow: none; }
+[data-layout="2"] .course-hero { border-inline-start: 4px solid var(--accent); }
+[data-layout="2"] .menu-item { border-width: 0 0 1px; border-radius: 4px; }
+.notebook-chapters { border-top: 1px solid var(--line); }
+.chapter-button { margin: 0; }
+.chapter-index { flex: none; color: var(--accent); font: 700 22px Georgia,serif; }
+.workbook-meter { display: block; width: 100%; height: 6px; margin: 6px 0 12px; accent-color: var(--accent); }
+.workbook-card { text-align: center; padding: 18px 10px; }
+.workbook-card .particle-example { justify-content: center; }
+.workbook-jp { font-size: 56px; line-height: 1.15; }
+.workbook-card h2 { font-size: 24px; margin-top: 4px; }
+.notebook-vocabulary-card { border: 1px solid var(--line); border-radius: 16px; padding: 24px 12px; text-align: center; }
+.notebook-vocabulary-card .related-meaning { font-size: 19px; margin: 8px 0 12px; }
+.notebook-vocabulary-card .token-pair .roman-token { font-size: 23px; }
+.notebook-vocabulary-card .token-jp { font-size: 16px; }
+.notebook-vocabulary-card + .actionrow { margin-top: 12px; }
+
+html[data-layout="3"][data-theme="dark"] {
+  --bg:#151c27; --surface:#222b39; --ink:#f2f5ff; --muted:#bfd1ec;
+  --line:#37465d; --accent:#a9c7ff; --accent-ink:#151c27; --soft:#293851;
+}
+[data-layout="3"] main { max-width: 690px; }
+[data-layout="3"] .course-hero { background: var(--soft); }
+.course-tiles { display: grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.lesson-tile { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:5px; min-width:0; min-height:110px; text-align:left; padding:12px; }
+.lesson-tile strong { flex:1; line-height:1.32; overflow-wrap:anywhere; }
+.lesson-tile small { font-size:12px; }
+[data-layout="3"] .layout-grammar-tabs { display:grid; grid-template-columns:1fr; }
+[data-layout="3"] .layout-grammar-tabs button { text-align:left; border-radius:8px; }
+.study-particle { margin:6px 0; }
+.study-particle-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; cursor:pointer; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:5px 12px; }
+.study-particle-heading::-webkit-details-marker { display:none; }
+.study-particle-heading::after { content:"›"; color:var(--muted); }
+.study-particle[open] .study-particle-heading::after { transform:rotate(90deg); }
+.study-particle-heading strong { flex:1; }
+.study-particle-heading .token { min-height:22px; padding:2px 8px; font-size:14px; }
+.study-particle .preview-detail { padding:10px 11px; }
