@@ -108,3 +108,10 @@ header .brand{flex:1}header .quiet{padding:6px;min-width:38px}.menu-item{display
 h1, h2, .brand strong { font-family: Georgia, serif; }
 .vocabulary-grid.vocabulary-list { grid-template-columns: minmax(0,1fr); }
 .vocabulary-word.related-word { display: block; }
+
+.vocabulary-subgroup { margin: 6px 0 6px 10px; }
+.vocabulary-subgroup > summary { background: var(--soft); }
+.vocabulary-forms { margin: 5px 8px 10px; padding: 8px 0 0; border-top: 1px solid var(--line); text-align: left; }
+.vocabulary-forms dt { color: var(--muted); font-size: 12px; font-weight: 600; }
+.vocabulary-forms dd { display: grid; overflow-wrap: anywhere; gap: 2px; margin: 0 0 9px; font-size: 14px; }
+.vocabulary-forms dd:last-child { margin-bottom: 0; }
