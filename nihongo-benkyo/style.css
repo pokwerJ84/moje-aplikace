@@ -199,6 +199,22 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
 }
 
 .word-example-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; }
+.word-example-disclosure > summary {
+  min-height: 44px;
+  align-items: center;
+  padding: 4px 8px;
+  background: var(--soft);
+  border-radius: 7px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 13px;
+}
+.word-example-disclosure > summary::-webkit-details-marker { display: none; }
+.word-example-disclosure > summary strong { flex: 1; }
+.word-example-disclosure > summary::after { content: "›"; color: var(--muted); }
+.word-example-disclosure[open] > summary::after { transform: rotate(90deg); }
+.word-example-disclosure:not([open]) > summary .example-count,
+.vocabulary-word:has(> .word-example-disclosure:not([open])) > .related-actions { display: none; }
 .example-count { flex: none; white-space: nowrap; }
 .word-example-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
 .word-example-controls button { min-width: 44px; padding: 4px 8px; font-size: 13px; }
