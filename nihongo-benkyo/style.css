@@ -115,3 +115,13 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
 .vocabulary-forms dt { color: var(--muted); font-size: 12px; font-weight: 600; }
 .vocabulary-forms dd { display: grid; overflow-wrap: anywhere; gap: 2px; margin: 0 0 9px; font-size: 14px; }
 .vocabulary-forms dd:last-child { margin-bottom: 0; }
+
+.vocabulary-grid { align-items: start; }
+.word-examples { min-width: 0; margin: 8px; border-top: 1px solid var(--line); text-align: left; }
+.word-examples h4 { margin: 8px 0 5px; font-size: 14px; }
+.word-example { padding: 7px 0; }
+.word-example + .word-example { border-top: 1px solid var(--line); }
+.word-example .cardline { justify-content: flex-start; gap: 6px; margin: 0 0 6px; }
+.word-example p { margin: 4px 0 2px; }
+.word-example .example-target { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 4px; }
+.word-example .row button { min-width: 44px; }
