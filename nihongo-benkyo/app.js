@@ -63,8 +63,9 @@ function listControls(kind){
   if(kind==="words"){
     const modes=[["type","By word type"],["topic","By topic"],["list","List"]];
     controls.append(actions(...modes.map(([mode,title])=>btn(title,()=>{
-      activeVocabularyMode=mode;
-      save("nb.vocabularyMode",mode);
+      const scope=vocabularyModeScope();
+      activeVocabularyModes.set(scope,mode);
+      save(vocabularyModeKey(scope),mode);
       render();
     },vocabularyMode()===mode?"selected":""))));
   }else{
@@ -78,9 +79,22 @@ function listControls(kind){
 }
 function normalize(s){return String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()}
 
-let activeVocabularyMode=load("nb.vocabularyMode","type");
+const lessonVocabularyTopics={
+  16:["Age","Days of the week","Months","Days of the month","Family and food"],
+  17:["Dates","Birthdays","Questions","Age","Events","Introductions","Review","Months","Days of the month"]
+};
+const activeVocabularyModes=new Map();
+function vocabularyModeScope(){
+  return Object.hasOwn(lessonVocabularyTopics,prefs.scope)?String(prefs.scope):"all";
+}
+function vocabularyModeKey(scope){
+  return scope==="all"?"nb.vocabularyMode":"nb.vocabularyMode."+scope;
+}
 function vocabularyMode(){
-  return ["type","topic","list"].includes(activeVocabularyMode)?activeVocabularyMode:"type";
+  const scope=vocabularyModeScope();
+  const defaultMode=scope==="all"?"type":"topic";
+  const mode=activeVocabularyModes.get(scope)??load(vocabularyModeKey(scope),defaultMode);
+  return ["type","topic","list"].includes(mode)?mode:defaultMode;
 }
 function compactWordCard(x,{showLesson=false}={}){
   const cell=el("details","related-word vocabulary-word");
@@ -150,10 +164,15 @@ function vocabularySection(title,count,open){
   section.append(heading);
   return section;
 }
-function vocabularyGroups(list,items,showMatches,byTopic=false){
+function vocabularyGroups(list,items,showMatches,byTopic=false,scope=prefs.scope){
+  const lessonTopics=byTopic?lessonVocabularyTopics[scope]:null;
+  const grouping=lessonTopics?[...lessonTopics,"Other words"].map(title=>[title])
+    :byTopic?vocabularyTopics:vocabularyTypes;
+  const classify=lessonTopics?word=>[lessonTopics.includes(word.group)?word.group:"Other words"]
+    :byTopic?vocabularyTopic:vocabularyType;
   const groups=new Map();
   for(const word of items){
-    const [type,subtype=type]=(byTopic?vocabularyTopic:vocabularyType)(word);
+    const [type,subtype=type]=classify(word);
     if(!groups.has(type))groups.set(type,new Map());
     const subgroups=groups.get(type);
     if(!subgroups.has(subtype))subgroups.set(subtype,[]);
@@ -161,7 +180,7 @@ function vocabularyGroups(list,items,showMatches,byTopic=false){
   }
   const showLesson=new Set(items.map(word=>word.lesson)).size>1;
   const sections=el("div","vocabulary-groups");
-  for(const [title,order] of (byTopic?vocabularyTopics:vocabularyTypes)){
+  for(const [title,order] of grouping){
     const subgroups=groups.get(title);
     if(!subgroups)continue;
     const count=[...subgroups.values()].reduce((total,words)=>total+words.length,0);
@@ -448,7 +467,7 @@ function progressPage(){
 function lessonLibrary(){header("Lessons","Choose a lesson to study.");if(lessons.length)main.append(btn("Vocabulary · All lessons",()=>{chooseScope("all");nav("words")},"full"));for(let l of lessons){let p=progress([l]),b=btn("",()=>launchLesson(l.id,"lesson"),"menu-item");b.append(el("span","num",titleId(l.id)),add(el("span","grow"),el("strong","",l.title),el("small","",p.learned+"/"+p.words+" words · "+p.sentences+" sentences")),el("span","menu-chevron","›"));main.append(b)}}
 function lessonPage(){let l=findLesson(currentLesson);if(!l){lessonLibrary();return}main.append(btn("‹ All lessons",()=>nav("lessons")));header("Lesson "+titleId(l.id),l.title);let p=progress([l]);main.append(card(bar(p.learned,p.words),para(p.learned+" / "+p.words+" words learned","muted")));for(let [t,d,v] of [["Study material",(l.pdf||l.pdfPath)?"Original PDF":"Interactive lesson notes · original PDF not attached","notes"],["Vocabulary","Related words, pronunciation","words"],["Grammar","Particles and conjugation","grammar"],["Example sentences","Read and listen","sentences"],["Sentence Builder","Create your own sentences","builder"],["Practice","Flashcards and quizzes","practice"]])main.append(menuItem(t,d,()=>launchLesson(l.id,v)))}
 function notesPage(){let l=findLesson(currentLesson);if(!l){lessonLibrary();return}header("Lesson "+titleId(l.id)+" · Study material",l.title);main.append(btn("‹ Lesson",()=>nav("lesson")));if(l.pdf||l.pdfPath)main.append(btn("Open original PDF",()=>openReader(l.id),"primary full"));else main.append(card(para("Original PDF not attached. Read the interactive lesson notes below.","muted"),btn("Attach original PDF",()=>{pdfTarget=l.id;pdfInput.click()},"full")));main.append(el("h2","","Vocabulary"));const words=entries("words",[l]);
-vocabularyGroups(main,words,false);main.append(el("h2","","Example sentences"));for(let s of l.sentences)main.append(card(sentenceLine(s),para(s.en),btn("▶ Listen",()=>audio(sentenceText(s)))));}
+vocabularyGroups(main,words,false,Boolean(lessonVocabularyTopics[l.id]),l.id);main.append(el("h2","","Example sentences"));for(let s of l.sentences)main.append(card(sentenceLine(s),para(s.en),btn("▶ Listen",()=>audio(sentenceText(s)))));}
 const lessonGrammar={
   1:[
     ["Introducing yourself","Use your name followed by desu. Use hajimemashite when meeting someone for the first time.","Hajimemashite.","Yaruda desu."],
@@ -633,7 +652,7 @@ let listenIndex=0,listenReveal=false;
 function listeningPage(){header("Listening","Listen first, then reveal the sentence.");let a=entries("sentences");main.append(scopeControl());let x=a[listenIndex%Math.max(1,a.length)];if(!x){main.append(para("No sentences."));return}main.append(card(btn("▶ Listen",()=>audio(sentenceText(x)),"primary full"),listenReveal?sentenceLine(x):btn("Reveal",()=>{listenReveal=true;render()},"full"),listenReveal?para(x.en):null,btn("Next sentence",()=>{listenIndex++;listenReveal=false;render()},"full")))}
 function topicOf(t){let a=t.s.tokens.map(x=>x[0]);if(a.some(x=>/行き|来ます|来ました|来ません/.test(x)))return "Going somewhere";if(a.some(x=>/食べ|飲み/.test(x)))return "Eating & drinking";if(a.some(x=>/好き|嫌い/.test(x)))return "Likes & dislikes";if(a.some(x=>/家族|兄弟|何人/.test(x)))return "Family";if(a.some(x=>/天気|晴れ|雨|雪/.test(x)))return "Weather";if(a.some(x=>/曜日|何歳|誕生日|何月|何日/.test(x)))return "Time & dates";if(t.s.tokens.some(x=>x[1]==="adj"||x[1]==="na"))return "Descriptions";return "Other patterns"}
 
-function settings(){header("Settings","Your device, your study data.");let p=progress(lessons);main.append(card(el("h3","","Study progress"),para(p.learned+" / "+p.words+" words · "+p.slearned+" / "+p.sentences+" sentences"),bar(p.learned,p.words),btn("Export progress",()=>{let blob=new Blob([JSON.stringify({format:"nihongo-progress-v1",known},null,2)],{type:"application/json"});let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="Nihongo_Progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},"full")));let box=card(el("h3","","Lessons"),para("Import additional packs to add new lessons or replace existing lesson IDs. Your learned words and sentences stay marked.","muted"),btn("Import lesson pack",()=>fileInput.click(),"primary full"));main.append(box,card(el("h3","","Display"),btn(prefs.romaji?"Hide rōmaji":"Show rōmaji",()=>{prefs.romaji=!prefs.romaji;storePrefs();render()},"full"),btn(prefs.english?"Hide English in sentence list":"Show English in sentence list",()=>{prefs.english=!prefs.english;storePrefs();render()},"full")),card(el("h3","","Install on your phone"),para("iPhone: open in Safari, tap Share, then Add to Home Screen. Android: open in Chrome, tap the menu, then Install app or Add to Home screen."),para("Study packs and progress are stored locally in this browser or installed app. Import after installation if the browser and installed app use separate storage. Keep your downloaded pack as a backup. Audio depends on device speech support. The app can work offline after its files have been cached successfully.","notice")),card(el("h3","","App updates"),para("Updates are checked automatically when you open or return to the app. Your study progress stays on this device.","muted"),btn("Check for updates",async()=>{await checkAppUpdate();if(!reloadPending){notice="Update check requested. New versions install automatically when available.";render()}},"full")),para("Nihongo Benkyo · v3.3.0","muted"))}
+function settings(){header("Settings","Your device, your study data.");let p=progress(lessons);main.append(card(el("h3","","Study progress"),para(p.learned+" / "+p.words+" words · "+p.slearned+" / "+p.sentences+" sentences"),bar(p.learned,p.words),btn("Export progress",()=>{let blob=new Blob([JSON.stringify({format:"nihongo-progress-v1",known},null,2)],{type:"application/json"});let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="Nihongo_Progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},"full")));let box=card(el("h3","","Lessons"),para("Import additional packs to add new lessons or replace existing lesson IDs. Your learned words and sentences stay marked.","muted"),btn("Import lesson pack",()=>fileInput.click(),"primary full"));main.append(box,card(el("h3","","Display"),btn(prefs.romaji?"Hide rōmaji":"Show rōmaji",()=>{prefs.romaji=!prefs.romaji;storePrefs();render()},"full"),btn(prefs.english?"Hide English in sentence list":"Show English in sentence list",()=>{prefs.english=!prefs.english;storePrefs();render()},"full")),card(el("h3","","Install on your phone"),para("iPhone: open in Safari, tap Share, then Add to Home Screen. Android: open in Chrome, tap the menu, then Install app or Add to Home screen."),para("Study packs and progress are stored locally in this browser or installed app. Import after installation if the browser and installed app use separate storage. Keep your downloaded pack as a backup. Audio depends on device speech support. The app can work offline after its files have been cached successfully.","notice")),card(el("h3","","App updates"),para("Updates are checked automatically when you open or return to the app. Your study progress stays on this device.","muted"),btn("Check for updates",async()=>{await checkAppUpdate();if(!reloadPending){notice="Update check requested. New versions install automatically when available.";render()}},"full")),para("Nihongo Benkyo · v3.3.1","muted"))}
 function render(){main.replaceChildren();for(const b of document.querySelectorAll("nav button")){if(b.dataset.view===(["reader","lesson","notes","words","sentences","grammar"].includes(view)?"lessons":["practice","blanks","listen"].includes(view)?"review":view))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}if(notice){let c=card(para(notice));if(!busy)c.append(btn("Dismiss",()=>{notice="";render()}));main.append(c)}if(view==="progress"||view==="home")progressPage();else if(view==="lessons")lessonLibrary();else if(view==="lesson")lessonPage();else if(view==="notes")notesPage();else if(view==="grammar")grammarPage();else if(view==="review")reviewPage();else if(view==="listen")listeningPage();else if(view==="reader")reader();else if(view==="words"||view==="sentences")study(view);else if(view==="practice")practice();else if(view==="blanks")fillBlanks();else if(view==="builder")templateBuilder();else settings()}
 for(const b of document.querySelectorAll("nav button"))b.onclick=()=>nav(b.dataset.view);$("#settings-top")?.addEventListener("click",()=>nav("settings"));
 // Honor the theme chosen for the original layout before layouts were merged.
