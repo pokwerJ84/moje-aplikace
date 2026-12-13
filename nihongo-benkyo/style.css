@@ -191,3 +191,8 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
   .vocabulary-word[open] > .word-examples .example-token-row .token-jp { font-size: 11px; }
   .vocabulary-word[open] > .word-examples .word-example p { font-size: 13px; }
 }
+
+.word-example-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; }
+.example-count { flex: none; white-space: nowrap; }
+.word-example-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.word-example-controls button { min-width: 44px; padding: 4px 8px; font-size: 13px; }
