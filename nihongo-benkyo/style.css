@@ -152,3 +152,42 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
 .word-example p { margin: 4px 0 2px; }
 .word-example .example-target { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 4px; }
 .word-example .row button { min-width: 44px; }
+
+
+/* Leave the headword at normal size and compact only the example column. */
+@supports selector(details::details-content) {
+  .vocabulary-grid > .vocabulary-word[open] {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(89px, 29%) minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    align-items: start;
+  }
+  .vocabulary-word[open]::details-content { display: contents; }
+  .vocabulary-word[open] > .vocabulary-summary { grid-area: 1 / 1; }
+  .vocabulary-word[open] > .related-actions { grid-area: 2 / 1; align-self: start; }
+  .vocabulary-word[open] > .word-examples {
+    grid-area: 1 / 2 / 3 / 3;
+    margin-block: 6px;
+    padding-inline-start: 8px;
+    border-top: 0;
+    border-inline-start: 1px solid var(--line);
+  }
+  .vocabulary-word[open] > .vocabulary-forms { grid-area: 3 / 1 / 4 / 3; }
+  .vocabulary-word[open] > .word-examples h4 { margin-block-start: 2px; font-size: 13px; }
+  .vocabulary-word[open] > .word-examples .word-example { padding-block: 5px; }
+  .vocabulary-word[open] > .word-examples .example-token-row { gap: 4px; margin-bottom: 2px; }
+  .vocabulary-word[open] > .word-examples .example-token-row .token {
+    min-height: 22px;
+    padding: 2px 4px;
+    font-size: 13px;
+  }
+  .vocabulary-word[open] > .word-examples .example-token-row :is(.verb,.suruverb,.adj) { padding-inline-end: 16px; }
+  .vocabulary-word[open] > .word-examples .example-token-row .end { min-width: 0; padding-inline-end: 14px; }
+  .vocabulary-word[open] > .word-examples .example-token-row .token.part { min-width: 23px; }
+  .vocabulary-word[open] > .word-examples .example-token-row .token.part[data-p="へ"],
+  .vocabulary-word[open] > .word-examples .example-token-row .token.part[data-p="が"],
+  .vocabulary-word[open] > .word-examples .example-token-row .token.part[data-p="に"] { padding-inline-start: 9px; }
+  .vocabulary-word[open] > .word-examples .example-token-row .token-jp { font-size: 11px; }
+  .vocabulary-word[open] > .word-examples .word-example p { font-size: 13px; }
+}
