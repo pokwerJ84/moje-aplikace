@@ -126,7 +126,29 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
 .word-examples h4 { margin: 8px 0 5px; font-size: 14px; }
 .word-example { padding: 7px 0; }
 .word-example + .word-example { border-top: 1px solid var(--line); }
-.word-example .cardline { justify-content: flex-start; gap: 6px; margin: 0 0 6px; }
+/* Vocabulary examples stay in reading order on narrow cards. */
+.word-example .example-token-row {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 0 6px;
+  padding: 3px;
+  overflow-x: auto;
+}
+.word-example .example-token-row > .token-pair,
+.word-example .example-token-row > .token {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: none;
+}
+.word-example .example-token-row .token,
+.word-example .example-token-row .token-jp { white-space: nowrap; }
+.word-example .example-romaji { white-space: nowrap; overflow-x: auto; }
+@media (max-width: 600px) {
+  .vocabulary-grid > .vocabulary-word[open] { grid-column: 1 / -1; }
+}
 .word-example p { margin: 4px 0 2px; }
 .word-example .example-target { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 4px; }
 .word-example .row button { min-width: 44px; }
