@@ -111,7 +111,8 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
 
 .vocabulary-subgroup { margin: 6px 0 6px 10px; }
 .vocabulary-subgroup > summary { background: var(--soft); }
-.vocabulary-forms { margin: 5px 8px 10px; padding: 8px 0 0; border-top: 1px solid var(--line); text-align: left; }
+.vocabulary-forms { margin: 5px 8px 10px; padding: 7px 0 0 9px; border-top: 1px solid var(--line); border-inline-start: 2px solid var(--accent); text-align: left; }
+.vocabulary-forms-title { margin: 0 0 7px; color: var(--ink); font-size: 14px; }
 .vocabulary-form + .vocabulary-form { margin-top: 5px; }
 .vocabulary-form-heading { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 3px 8px; padding: 7px 8px; background: var(--soft); border-radius: 7px; list-style: none; cursor: pointer; }
 .vocabulary-form-heading::-webkit-details-marker { display: none; }
