@@ -1,6 +1,6 @@
-const CACHE='nihongo-benkyo-v28';
+const CACHE='nihongo-benkyo-v29';
 const ASSETS=['./','./index.html','./app.js','./style.css','./manifest.webmanifest','./icon.svg','./apple-touch-icon.png','./lessons.json'];
-const PDFS=Array.from({length:16},(_,index)=>'./PDF/Japanese_Lesson_'+String(index+1).padStart(2,'0')+'_Color_Cards.pdf');
+const PDFS=Array.from({length:17},(_,index)=>'./PDF/Japanese_Lesson_'+String(index+1).padStart(2,'0')+'_Color_Cards.pdf');
 ASSETS.push(...PDFS);
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(a=>new Request(a,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('message',e=>{if(e.data?.type==='SKIP_WAITING')self.skipWaiting()});
