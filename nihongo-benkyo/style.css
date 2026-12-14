@@ -180,25 +180,26 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
     border-inline-start: 1px solid var(--line);
   }
   .vocabulary-word[open] > .vocabulary-forms { grid-area: 3 / 1 / 4 / 3; }
-  .vocabulary-word[open] > .word-examples h4 { margin-block-start: 2px; font-size: 13px; }
-  .vocabulary-word[open] > .word-examples .word-example { padding-block: 5px; }
-  .vocabulary-word[open] > .word-examples .example-token-row { gap: 4px; margin-bottom: 2px; }
-  .vocabulary-word[open] > .word-examples .example-token-row .token {
-    min-height: 22px;
-    padding: 2px 4px;
-    font-size: 13px;
-  }
-  .vocabulary-word[open] > .word-examples .example-token-row :is(.verb,.suruverb,.adj) { padding-inline-end: 16px; }
-  .vocabulary-word[open] > .word-examples .example-token-row .end { min-width: 0; padding-inline-end: 14px; }
-  .vocabulary-word[open] > .word-examples .example-token-row .token.part { min-width: 23px; }
-  .vocabulary-word[open] > .word-examples .example-token-row .token.part[data-p="へ"],
-  .vocabulary-word[open] > .word-examples .example-token-row .token.part[data-p="が"],
-  .vocabulary-word[open] > .word-examples .example-token-row .token.part[data-p="に"] { padding-inline-start: 9px; }
-  .vocabulary-word[open] > .word-examples .example-token-row .token-jp { font-size: 11px; }
-  .vocabulary-word[open] > .word-examples .word-example p { font-size: 13px; }
 }
 
-.word-example-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; }
+.word-example-disclosure .word-example { padding-block: 5px; }
+.word-example-disclosure .example-token-row { gap: 4px; margin-bottom: 2px; }
+.word-example-disclosure .example-token-row .token {
+  min-height: 22px;
+  padding: 2px 4px;
+  font-size: 13px;
+}
+.word-example-disclosure .example-token-row :is(.verb,.suruverb,.adj) { padding-inline-end: 16px; }
+.word-example-disclosure .example-token-row .end { min-width: 0; padding-inline-end: 14px; }
+.word-example-disclosure .example-token-row .token.part { min-width: 23px; }
+.word-example-disclosure .example-token-row .token.part[data-p="へ"],
+.word-example-disclosure .example-token-row .token.part[data-p="が"],
+.word-example-disclosure .example-token-row .token.part[data-p="に"] { padding-inline-start: 9px; }
+.word-example-disclosure .example-token-row .token-jp { font-size: 11px; }
+.word-example-disclosure .word-example p { font-size: 13px; }
+
+.word-example-heading { display: flex; justify-content: space-between; gap: 5px; }
+.vocabulary-form > .word-example-disclosure { border-top: 0; }
 .word-example-disclosure > summary {
   min-height: 44px;
   align-items: center;
