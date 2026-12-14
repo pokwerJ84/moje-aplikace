@@ -227,6 +227,7 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
 .example-trigger {
   margin: 6px 8px;
   justify-self: end;
+  align-self: center;
   min-height: 36px;
   padding: 4px 8px;
   border-radius: 8px;
@@ -264,9 +265,9 @@ html:has(.example-sheet[open]) { overflow: hidden; }
 .example-content .word-example { padding-block: 5px; }
 .example-content .example-token-row { gap: 4px; margin-bottom: 2px; }
 .example-content .example-token-row .token {
-  min-height: 22px;
-  padding: 2px 4px;
-  font-size: 13px;
+  min-height: 32px;
+  padding: 4px 6px;
+  font-size: clamp(17px, 4.6vw, 21px);
 }
 .example-content .example-token-row :is(.verb,.suruverb,.adj) { padding-inline-end: 16px; }
 .example-content .example-token-row .end { min-width: 0; padding-inline-end: 14px; }
@@ -274,8 +275,8 @@ html:has(.example-sheet[open]) { overflow: hidden; }
 .example-content .example-token-row .token.part[data-p="へ"],
 .example-content .example-token-row .token.part[data-p="が"],
 .example-content .example-token-row .token.part[data-p="に"] { padding-inline-start: 9px; }
-.example-content .example-token-row .token-jp { font-size: 11px; }
-.example-content .word-example p { font-size: 13px; }
+.example-content .example-token-row .token-jp { font-size: 15px; }
+.example-content .word-example p { font-size: 17px; }
 
 .example-count { flex: none; white-space: nowrap; }
 .word-example-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
