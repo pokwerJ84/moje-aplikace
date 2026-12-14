@@ -172,7 +172,8 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
   .vocabulary-word[open]::details-content { display: contents; }
   .vocabulary-word[open] > .vocabulary-summary { grid-area: 1 / 1; }
   .vocabulary-word[open] > .related-actions { grid-area: 2 / 1; align-self: start; }
-  .vocabulary-word[open] > .word-examples {
+  .vocabulary-word[open] > .word-examples,
+  .vocabulary-form[open] > .word-examples {
     grid-area: 1 / 2 / 3 / 3;
     margin-block: 6px;
     padding-inline-start: 8px;
@@ -180,6 +181,29 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
     border-inline-start: 1px solid var(--line);
   }
   .vocabulary-word[open] > .vocabulary-forms { grid-area: 3 / 1 / 4 / 3; }
+  .vocabulary-form[open] {
+    display: grid;
+    grid-template-columns: minmax(89px, 29%) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+  }
+  .vocabulary-form[open]::details-content { display: contents; }
+  .vocabulary-form[open] > .vocabulary-form-heading {
+    grid-area: 1 / 1;
+    background: transparent;
+    gap: 3px;
+    padding-inline: 6px;
+  }
+  .vocabulary-form[open] > .vocabulary-form-heading::after { grid-row: 1; }
+  .vocabulary-form[open] > .vocabulary-form-heading > :is(.token, .token-pair) {
+    grid-column: 1 / -1;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .vocabulary-form[open] > .vocabulary-form-heading .roman-token { font-size: 15px; }
+  .vocabulary-form[open] > p { grid-area: 2 / 1; margin: 0 6px 6px; overflow-wrap: anywhere; }
 }
 
 .word-example-disclosure .word-example { padding-block: 5px; }
