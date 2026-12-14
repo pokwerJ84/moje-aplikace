@@ -46,6 +46,23 @@ header .brand{flex:1}header .quiet{padding:6px;min-width:38px}.menu-item{display
 .vocabulary-summary .token-pair { gap: 2px; }
 .vocabulary-summary .token { min-height: 24px; padding-block: 2px; }
 .vocabulary-summary .related-meaning { margin: 0; }
+.vocabulary-headword { max-width: 100%; min-width: 0; }
+.vocabulary-word[open] > .vocabulary-summary {
+  min-width: 0;
+  align-items: flex-start;
+  padding: 8px 8px 6px;
+  text-align: left;
+}
+.vocabulary-word[open] .vocabulary-headword {
+  border: 2px solid var(--accent);
+  border-radius: 7px;
+  padding: 3px 5px;
+}
+.vocabulary-word[open] .vocabulary-headword .token-pair {
+  width: auto;
+  align-items: flex-start;
+}
+.vocabulary-word[open] .vocabulary-headword .token-jp { text-align: left; }
 .vocabulary-grid .related-actions { padding: 0 4px 5px; }
 
 
@@ -173,13 +190,7 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
     align-items: start;
   }
   .vocabulary-word[open]::details-content { display: contents; }
-  .vocabulary-word[open] > .vocabulary-summary {
-    grid-area: 1 / 1 / 3 / 2;
-    min-width: 0;
-    align-items: flex-start;
-    padding: 8px 8px 6px;
-    text-align: left;
-  }
+  .vocabulary-word[open] > .vocabulary-summary { grid-area: 1 / 1 / 3 / 2; }
   .vocabulary-word[open] > .related-actions {
     grid-area: 2 / 2;
     justify-self: end;
