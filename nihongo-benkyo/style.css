@@ -156,6 +156,51 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
 .vocabulary-form-heading :is(.verb,.suruverb,.adj) { padding-inline-end: 16px; }
 .vocabulary-form-heading > p { margin: 0; overflow-wrap: anywhere; }
 .vocabulary-form > .example-trigger { margin: 6px 8px 6px 0; }
+.time-visuals {
+  grid-column: 1 / -1;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  margin: 6px 8px 9px;
+  text-align: left;
+}
+.time-diagram {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+}
+.time-diagram h4 { margin: 0 0 6px; font-size: 14px; }
+.time-diagram-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.time-diagram-steps.calendar { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.time-diagram-steps.months { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.time-diagram-step {
+  display: grid;
+  align-content: center;
+  gap: 1px;
+  width: 100%;
+  height: 100%;
+  padding: 4px 2px;
+  border-radius: 7px;
+  background: var(--soft);
+  font-size: 13px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.time-diagram-step small { color: var(--muted); }
+.time-diagram-icon { font-size: 20px; }
+.time-diagram-step[aria-current] { border: 2px solid var(--accent); background: var(--surface); }
+@media (min-width: 560px) {
+  .time-diagram-steps.day { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .time-diagram-steps.week { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
 .vocabulary-grid { align-items: start; }
 .word-example { padding: 7px 0; }
 .word-example + .word-example { border-top: 1px solid var(--line); }
