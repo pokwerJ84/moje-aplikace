@@ -127,6 +127,7 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
 }
 .vocabulary-form + .vocabulary-form { margin-top: 5px; }
 .vocabulary-form-heading { display: grid; justify-items: start; gap: 3px; min-width: 0; padding: 6px; }
+.vocabulary-form-heading:only-child { grid-column: 1 / -1; }
 .vocabulary-form-heading > :is(.token, .token-pair) { width: auto; max-width: 100%; min-width: 0; }
 .vocabulary-form-heading .roman-token { font-size: 14px; }
 .vocabulary-form-heading :is(.verb,.suruverb,.adj) { padding-inline-end: 16px; }
@@ -191,6 +192,9 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
     border-inline-start: 1px solid var(--line);
   }
   .vocabulary-word[open] > .vocabulary-forms { grid-area: 3 / 1 / 4 / 3; }
+  .vocabulary-word[open]:not(:has(> .word-examples)) > :is(.vocabulary-summary, .related-actions) {
+    grid-column: 1 / -1;
+  }
 }
 
 .word-example-disclosure .word-example { padding-block: 5px; }
