@@ -62,6 +62,12 @@ header .brand{flex:1}header .quiet{padding:6px;min-width:38px}.menu-item{display
   width: auto;
   align-items: flex-start;
 }
+.vocabulary-word[open] .vocabulary-headword .token {
+  font-size: clamp(24px, 7.5vw, 32px);
+  font-weight: 800;
+  line-height: 1.2;
+  padding-block: 4px;
+}
 .vocabulary-word[open] .vocabulary-headword .token-jp { text-align: left; }
 .vocabulary-grid .related-actions { padding: 0 4px 5px; }
 
