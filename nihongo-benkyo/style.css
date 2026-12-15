@@ -46,6 +46,11 @@ header .brand{flex:1}header .quiet{padding:6px;min-width:38px}.menu-item{display
 .vocabulary-summary .token-pair { gap: 2px; }
 .vocabulary-summary .token { min-height: 24px; padding-block: 2px; }
 .vocabulary-summary .related-meaning { margin: 0; }
+.verb-class-tag {
+  color: var(--muted);
+  font-size: .75rem;
+  line-height: 1.3;
+}
 .vocabulary-headword { max-width: 100%; min-width: 0; }
 .vocabulary-word[open] > .vocabulary-summary {
   min-width: 0;
