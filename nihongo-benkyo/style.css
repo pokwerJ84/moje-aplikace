@@ -359,8 +359,10 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
 .example-content .word-example p { font-size: 17px; }
 
 .example-count { flex: none; white-space: nowrap; }
-.word-example-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
-.word-example-controls button { min-width: 44px; padding: 4px 8px; font-size: 13px; }
+.word-example-header { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.word-example-info { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; font-size: .75rem; }
+.word-example-controls { display: flex; align-items: center; gap: 4px; margin-inline-start: auto; }
+.word-example-controls button { min-width: 34px; min-height: 34px; padding: 3px 7px; font-size: 12px; }
 
 html[data-sentence-size="small"] .sentence-line {
   flex-wrap: wrap;
