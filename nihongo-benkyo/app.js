@@ -5,11 +5,25 @@ const defaults={view:"lessons",scope:"all",romaji:true,english:true,theme:"light
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 let prefs={...defaults,...load("nb.prefs",{})},known=load("nb.known",{}),lessons=[],db=null,view="lessons",search="",index=0,deck=[],flipped=false,selected=-1,choices=[],score=0,attempts=0,readerId=0,pageIndex=0,pdfURL="",pdfTarget=0,notice="",busy=false;
-if(known["sentence:ヤルダです"]){
-  known["sentence:田中です"]=true;
-  delete known["sentence:ヤルダです"];
-  save("nb.known",known);
+const replacedSentences={
+  "ヤルダです":"田中です",
+  "チェコです":"アメリカです",
+  "チェコ人ですか":"アメリカ人ですか",
+  "はいチェコ人です":"はいアメリカ人です",
+  "チェコ人です":"アメリカ人です",
+  "チェコから参りました":"アメリカから参りました",
+  "私はチェコ人です":"私はアメリカ人です",
+  "チェコ出身です":"アメリカ出身です"
+};
+let migratedProgress=false;
+for(const [previous,current] of Object.entries(replacedSentences)){
+  const key="sentence:"+previous;
+  if(!known[key])continue;
+  known["sentence:"+current]=true;
+  delete known[key];
+  migratedProgress=true;
 }
+if(migratedProgress)save("nb.known",known);
 const storePrefs=()=>save("nb.prefs",prefs);
 const el=(tag,cls="",txt="")=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined&&txt!=="")n.textContent=txt;return n};
 const add=(p,...nodes)=>{for(const n of nodes)if(n)p.append(n);return p};
@@ -1147,7 +1161,7 @@ const lessonGrammar={
     ["Yes and no answers","Start with hai for yes or iie for no. After iie, you can give the correct information.","Gakusei desu ka?","Iie, kaishain desu."]
   ],
   2:[
-    ["Country, nationality and language","Use the country name on its own for the place. Add -jin for nationality or -go for a language.","Okuni wa dochira desu ka?","Cheko desu.","Watashi wa Cheko-jin desu."],
+    ["Country, nationality and language","Use the country name on its own for the place. Add -jin for nationality or -go for a language.","Okuni wa dochira desu ka?","Amerika desu.","Watashi wa Amerika-jin desu."],
     ["Talking about languages","Use language + o + hanashimasu to say what language you speak.","Chekogo o hanashimasu.","Nihongo o hanashimasu."],
     ["Making a polite request","Use the te-form + kudasai to ask someone to do something.","Yaruda to yonde kudasai.","Namae o kaite kudasai."]
   ],
@@ -1223,7 +1237,7 @@ const lessonGrammar={
   ],
   17:[
     ["Asking when a birthday is","Use otanjōbi wa itsu desu ka? to ask when someone’s birthday is. Answer with the month followed by the day and desu. Tsuitachi is the first day of the month.","Otanjōbi wa itsu desu ka?","Shi-gatsu tsuitachi desu."],
-    ["Saying where you are from and where you live","Use place + shusshin desu for where you are from and place + ni sunde imasu for where you live now.","Goshusshin wa dochira desu ka?","Cheko shusshin desu.","Moriya ni sunde imasu."],
+    ["Saying where you are from and where you live","Use place + shusshin desu for where you are from and place + ni sunde imasu for where you live now.","Goshusshin wa dochira desu ka?","Amerika shusshin desu.","Moriya ni sunde imasu."],
     ["Talking about how long you’ve studied","Put the duration before the activity. Use the te-form + imasu for an activity that is ongoing. Rok-kagetsu means six months.","Rok-kagetsu Nihongo o benkyō shite imasu."]
   ]
 };
@@ -1322,7 +1336,7 @@ function reviewPage(){header("Daily review","Review a small batch of words.");if
 let listenIndex=0,listenReveal=false;
 function listeningPage(){header("Listening","Listen first, then reveal the sentence.");let a=entries("sentences");main.append(scopeControl());let x=a[listenIndex%Math.max(1,a.length)];if(!x){main.append(para("No sentences."));return}main.append(card(btn("▶ Listen",()=>audio(sentenceText(x)),"primary full"),listenReveal?sentenceLine(x):btn("Reveal",()=>{listenReveal=true;render()},"full"),listenReveal?para(x.en):null,btn("Next sentence",()=>{listenIndex++;listenReveal=false;render()},"full")))}
 
-function settings(){header("Settings","Your device, your study data.");main.append(japaneseAudioSettings());refreshJapaneseVoiceOptions();let p=progress(lessons);main.append(card(el("h3","","Study progress"),para(p.learned+" / "+p.words+" words · "+p.slearned+" / "+p.sentences+" sentences"),bar(p.learned,p.words),btn("Export progress",()=>{let blob=new Blob([JSON.stringify({format:"nihongo-progress-v1",known},null,2)],{type:"application/json"});let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="Nihongo_Progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},"full")));let box=card(el("h3","","Lessons"),para("Import additional packs to add new lessons or replace existing lesson IDs. Your learned words and sentences stay marked.","muted"),btn("Import lesson pack",()=>fileInput.click(),"primary full"));main.append(box,card(el("h3","","Display"),btn(prefs.romaji?"Hide rōmaji":"Show rōmaji",()=>{prefs.romaji=!prefs.romaji;storePrefs();render()},"full"),btn(prefs.english?"Hide English in sentence list":"Show English in sentence list",()=>{prefs.english=!prefs.english;storePrefs();render()},"full")),card(el("h3","","Install on your phone"),para("iPhone: open in Safari, tap Share, then Add to Home Screen. Android: open in Chrome, tap the menu, then Install app or Add to Home screen."),para("Study packs and progress are stored locally in this browser or installed app. Import after installation if the browser and installed app use separate storage. Keep your downloaded pack as a backup. Audio depends on device speech support. The app can work offline after its files have been cached successfully.","notice")),card(el("h3","","App updates"),para("Updates are checked automatically when you open or return to the app. Your study progress stays on this device.","muted"),btn("Check for updates",async()=>{await checkAppUpdate();if(!reloadPending){notice="Update check requested. New versions install automatically when available.";render()}},"full")),para("Nihongo Benkyo · v3.3.35","muted"))}
+function settings(){header("Settings","Your device, your study data.");main.append(japaneseAudioSettings());refreshJapaneseVoiceOptions();let p=progress(lessons);main.append(card(el("h3","","Study progress"),para(p.learned+" / "+p.words+" words · "+p.slearned+" / "+p.sentences+" sentences"),bar(p.learned,p.words),btn("Export progress",()=>{let blob=new Blob([JSON.stringify({format:"nihongo-progress-v1",known},null,2)],{type:"application/json"});let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="Nihongo_Progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},"full")));let box=card(el("h3","","Lessons"),para("Import additional packs to add new lessons or replace existing lesson IDs. Your learned words and sentences stay marked.","muted"),btn("Import lesson pack",()=>fileInput.click(),"primary full"));main.append(box,card(el("h3","","Display"),btn(prefs.romaji?"Hide rōmaji":"Show rōmaji",()=>{prefs.romaji=!prefs.romaji;storePrefs();render()},"full"),btn(prefs.english?"Hide English in sentence list":"Show English in sentence list",()=>{prefs.english=!prefs.english;storePrefs();render()},"full")),card(el("h3","","Install on your phone"),para("iPhone: open in Safari, tap Share, then Add to Home Screen. Android: open in Chrome, tap the menu, then Install app or Add to Home screen."),para("Study packs and progress are stored locally in this browser or installed app. Import after installation if the browser and installed app use separate storage. Keep your downloaded pack as a backup. Audio depends on device speech support. The app can work offline after its files have been cached successfully.","notice")),card(el("h3","","App updates"),para("Updates are checked automatically when you open or return to the app. Your study progress stays on this device.","muted"),btn("Check for updates",async()=>{await checkAppUpdate();if(!reloadPending){notice="Update check requested. New versions install automatically when available.";render()}},"full")),para("Nihongo Benkyo · v3.3.36","muted"))}
 function render(){main.replaceChildren();for(const b of document.querySelectorAll("nav button")){if(b.dataset.view===(["reader","lesson","notes","words","sentences","grammar"].includes(view)?"lessons":["practice","blanks","listen"].includes(view)?"review":view))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}if(notice){let c=card(para(notice));if(!busy)c.append(btn("Dismiss",()=>{notice="";render()}));main.append(c)}if(view==="progress"||view==="home")progressPage();else if(view==="lessons")lessonLibrary();else if(view==="lesson")lessonPage();else if(view==="notes")notesPage();else if(view==="grammar")grammarPage();else if(view==="review")reviewPage();else if(view==="listen")listeningPage();else if(view==="reader")reader();else if(view==="words"||view==="sentences")study(view);else if(view==="practice")practice();else if(view==="blanks")fillBlanks();else settings()}
 for(const b of document.querySelectorAll("nav button"))b.onclick=()=>nav(b.dataset.view);$("#settings-top")?.addEventListener("click",()=>nav("settings"));
 $("#settings-top")?.before(exampleModeControl());
