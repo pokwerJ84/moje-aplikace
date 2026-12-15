@@ -70,6 +70,18 @@ header .brand{flex:1}header .quiet{padding:6px;min-width:38px}.menu-item{display
 }
 .vocabulary-word[open] .vocabulary-headword .token-jp { text-align: left; }
 .vocabulary-grid .related-actions { padding: 0 4px 5px; }
+.vocabulary-library-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  text-align: left;
+}
+.vocabulary-library-button strong,
+.vocabulary-library-button small { display: block; }
+.vocabulary-library-button small { color: inherit; font-weight: 500; }
+.vocabulary-library-chevron { flex: none; font-size: 25px; line-height: 1; }
 
 
 .vocabulary-groups {
