@@ -1,4 +1,4 @@
-const CACHE='nihongo-benkyo-v64';
+const CACHE='nihongo-benkyo-v65';
 const ASSETS=['./','./index.html','./app.js','./style.css','./manifest.webmanifest','./icon.svg','./apple-touch-icon.png','./lessons.json'];
 const PDFS=Array.from({length:17},(_,index)=>'./PDF/Japanese_Lesson_'+String(index+1).padStart(2,'0')+'_Color_Cards.pdf');
 ASSETS.push(...PDFS);
