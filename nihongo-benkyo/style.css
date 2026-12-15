@@ -263,18 +263,36 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
 .word-example .example-target { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 4px; }
 .word-example .row button { min-width: 44px; }
 .trainer-example {
-  margin-top: 10px;
-  padding-top: 8px;
+  margin-top: 8px;
+  padding: 6px 0 0;
   border-top: 1px solid var(--line);
 }
 .trainer-example .example-token-row {
   flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 2px;
+  padding: 2px;
   overflow: visible;
 }
-.trainer-example .token { font-size: .875rem; }
-.trainer-example p { font-size: .875rem; }
+.trainer-example .token-pair { gap: 2px; }
+.trainer-example .example-token-row .token {
+  min-width: 0;
+  min-height: 21px;
+  padding: 2px 5px;
+  font-size: .6875rem;
+  line-height: 1.2;
+}
+.trainer-example .example-token-row :is(.verb,.suruverb,.adj,.end) { padding-inline-end: 14px; }
+.trainer-example .example-token-row :is(.verb,.suruverb,.adj) {
+  clip-path: polygon(0 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,0 100%);
+}
+.trainer-example .example-token-row .part[data-p] { padding-inline-start: 8px; }
+.trainer-example .example-token-row .token-jp { font-size: .625rem; }
+.trainer-example .example-target { outline-width: 1px; }
+.trainer-example p { margin: 3px 0 2px; font-size: .6875rem; }
 .trainer-example .actionrow { align-items: center; }
-.trainer-example .actionrow button { flex: 0 0 auto; padding-inline: 8px; }
+.trainer-example .actionrow button { flex: 0 0 auto; padding-inline: 8px; font-size: .75rem; }
+.trainer-example .actionrow small { font-size: .6875rem; }
 
 .review-word-row {
   display: grid;
