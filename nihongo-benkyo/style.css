@@ -276,6 +276,15 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
 .trainer-example .actionrow { align-items: center; }
 .trainer-example .actionrow button { flex: 0 0 auto; padding-inline: 8px; }
 
+.review-word-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: start;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
 
 /* Keep the example control beside the headword when details support grid layout. */
 @supports selector(details::details-content) {
