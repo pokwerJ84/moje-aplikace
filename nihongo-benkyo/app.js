@@ -48,7 +48,7 @@ const mark=(x,value)=>{if(value)known[key(x)]=true;else delete known[key(x)];if(
 const toggle=x=>{mark(x,!known[key(x)]);render()};
 const bar=(n,t)=>{let d=el("div","bar"),i=el("i");i.style.width=(t?100*n/t:0)+"%";d.append(i);return d};
 const token=(text,type)=>{const t=el("span","token "+(labels[type]?type:"phrase"));t.lang="ja";t.dataset.p=text;if(type==="suruverb"){let m=text.match(/^(.+?)(する|します|しました|しませんでした|しません|しましょう|して)$/);if(m){t.append(el("span","inset",m[1]),document.createTextNode(m[2]));return t}}t.textContent=text;return t};
-const studyToken=(jp,type,ro)=>{if(!prefs.romaji||!ro)return token(jp,type);const shape=token(jp,type);shape.lang="ja-Latn";shape.replaceChildren();if(type==="suruverb"){const m=ro.match(/^(.+?)\s+(shimasu|shimashita|shimasen deshita|shimasen|shimashō|suru|shite)$/i);if(m)shape.append(el("span","inset",m[1]),document.createTextNode(m[2]));else shape.textContent=ro}else shape.textContent=ro;shape.classList.add("roman-token");let below=el("span","token-jp",jp);below.lang="ja";return add(el("span","token-pair"),shape,below)};
+const studyToken=(jp,type,ro,showJapanese=true)=>{if(!prefs.romaji||!ro)return token(jp,type);const shape=token(jp,type);shape.lang="ja-Latn";shape.replaceChildren();if(type==="suruverb"){const m=ro.match(/^(.+?)\s+(shimasu|shimashita|shimasen deshita|shimasen|shimashō|suru|shite)$/i);if(m)shape.append(el("span","inset",m[1]),document.createTextNode(m[2]));else shape.textContent=ro}else shape.textContent=ro;shape.classList.add("roman-token");if(!showJapanese)return shape;let below=el("span","token-jp",jp);below.lang="ja";return add(el("span","token-pair"),shape,below)};
 const wordCard=x=>studyToken(x.jp,x.type,x.romaji);
 const compoundParticleReadings={
   "へも":"e mo","にも":"ni mo","でも":"de mo","とも":"to mo","をも":"o mo",
@@ -88,7 +88,7 @@ function sentenceLine(sentence,highlight=null){
   const aligned=sentenceReadings(sentence);
   const line=el("div","cardline sentence-line");
   for(const [i,[jp,type]] of sentence.tokens.entries()){
-    const chip=studyToken(jp,type,aligned?.[i]);
+    const chip=studyToken(jp,type,aligned?.[i],!highlight);
     if(highlight?.has(i))chip.classList.add("example-target");
     line.append(chip);
   }
@@ -96,7 +96,12 @@ function sentenceLine(sentence,highlight=null){
     line.classList.add("example-token-row");
     line.tabIndex=0;
     line.setAttribute("role","group");
-    line.setAttribute("aria-label","Japanese example sentence");
+    line.setAttribute("aria-label",prefs.romaji&&aligned?"Rōmaji example sentence":"Japanese example sentence");
+    if(prefs.romaji&&aligned){
+      const japanese=para(sentenceText(sentence),"example-japanese sentence-text");
+      japanese.lang="ja";
+      return add(el("div","example-sentence"),line,japanese);
+    }
   }
   if(!prefs.romaji||aligned)return line;
   const reading=para(sentence.romaji,highlight?"muted example-romaji sentence-text":"muted full sentence-text");
@@ -314,7 +319,10 @@ function compactWordCard(x,{showLesson=false,showVerbClass=false}={}){
   cell.append(buttons);
   let expanded=false;
   cell.addEventListener("toggle",()=>{
-    if(!cell.open)return;
+    if(!cell.open){
+      closeInlineExamples(cell);
+      return;
+    }
     if(!expanded){
       expanded=true;
       const examples=vocabularyExampleButton(x);
@@ -828,11 +836,11 @@ function vocabularyExamples(word,form=null){
   }
   return result;
 }
-function closeInlineExample(){
-  const example=main.querySelector(".inline-example:not([hidden])");
-  if(!example)return;
-  example.hidden=true;
-  example.previousElementSibling.setAttribute("aria-expanded","false");
+function closeInlineExamples(container){
+  for(const example of container.querySelectorAll(".inline-example:not([hidden])")){
+    example.hidden=true;
+    example.previousElementSibling.setAttribute("aria-expanded","false");
+  }
 }
 function sentenceSizeControl(){
   const group=el("div","sentence-size");
@@ -873,17 +881,16 @@ function vocabularyExampleButton(word,form=null){
   const examples=vocabularyExamples(word,form);
   if(!examples.length)return null;
   let index=0;
-  let inline=null,showInlineExample=null;
+  let inline=null;
   const trigger=btn("Example",()=>{
     const wasOpen=inline&&!inline.hidden;
-    closeInlineExample();
+    closeInlineExamples(main);
     if(wasOpen)return;
     if(!inline){
       inline=el("div","inline-example example-content");
-      showInlineExample=appendExamples(inline);
+      appendExamples(inline);
       trigger.after(inline);
     }
-    showInlineExample();
     inline.hidden=false;
     trigger.setAttribute("aria-expanded","true");
   },"example-trigger");
@@ -912,7 +919,6 @@ function vocabularyExampleButton(word,form=null){
     }
     showExample();
     content.append(add(el("div","word-example-header"),info,controls),block);
-    return showExample;
   }
   return trigger;
 }
@@ -1455,7 +1461,7 @@ function reviewPage(){header("Daily review","Review a small batch of words.");if
 let listenIndex=0,listenReveal=false;
 function listeningPage(){header("Listening","Listen first, then reveal the sentence.");let a=entries("sentences");main.append(scopeControl());let x=a[listenIndex%Math.max(1,a.length)];if(!x){main.append(para("No sentences."));return}main.append(card(btn("▶ Listen",()=>audio(sentenceText(x)),"primary full"),listenReveal?sentenceLine(x):btn("Reveal",()=>{listenReveal=true;render()},"full"),listenReveal?para(x.en,"sentence-text"):null,btn("Next sentence",()=>{listenIndex++;listenReveal=false;render()},"full")))}
 
-function settings(){header("Settings","Your device, your study data.");main.append(japaneseAudioSettings());refreshJapaneseVoiceOptions();let p=progress(lessons);main.append(card(el("h3","","Study progress"),para(p.learned+" / "+p.words+" words · "+p.slearned+" / "+p.sentences+" sentences"),bar(p.learned,p.words),btn("Export progress",()=>{let blob=new Blob([JSON.stringify({format:"nihongo-progress-v1",known},null,2)],{type:"application/json"});let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="Nihongo_Progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},"full")));let box=card(el("h3","","Lessons"),para("Import additional packs to add new lessons or replace existing lesson IDs. Your learned words and sentences stay marked.","muted"),btn("Import lesson pack",()=>fileInput.click(),"primary full"));main.append(box,card(el("h3","","Display"),btn(prefs.romaji?"Hide rōmaji":"Show rōmaji",()=>{prefs.romaji=!prefs.romaji;storePrefs();render()},"full"),btn(prefs.english?"Hide English in sentence list":"Show English in sentence list",()=>{prefs.english=!prefs.english;storePrefs();render()},"full")),card(el("h3","","Install on your phone"),para("iPhone: open in Safari, tap Share, then Add to Home Screen. Android: open in Chrome, tap the menu, then Install app or Add to Home screen."),para("Study packs and progress are stored locally in this browser or installed app. Import after installation if the browser and installed app use separate storage. Keep your downloaded pack as a backup. Audio depends on device speech support. The app can work offline after its files have been cached successfully.","notice")),card(el("h3","","App updates"),para("Updates are checked automatically when you open or return to the app. Your study progress stays on this device.","muted"),btn("Check for updates",async()=>{await checkAppUpdate();if(!reloadPending){notice="Update check requested. New versions install automatically when available.";render()}},"full")),para("Nihongo Benkyo · v3.3.47","muted"))}
+function settings(){header("Settings","Your device, your study data.");main.append(japaneseAudioSettings());refreshJapaneseVoiceOptions();let p=progress(lessons);main.append(card(el("h3","","Study progress"),para(p.learned+" / "+p.words+" words · "+p.slearned+" / "+p.sentences+" sentences"),bar(p.learned,p.words),btn("Export progress",()=>{let blob=new Blob([JSON.stringify({format:"nihongo-progress-v1",known},null,2)],{type:"application/json"});let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="Nihongo_Progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},"full")));let box=card(el("h3","","Lessons"),para("Import additional packs to add new lessons or replace existing lesson IDs. Your learned words and sentences stay marked.","muted"),btn("Import lesson pack",()=>fileInput.click(),"primary full"));main.append(box,card(el("h3","","Display"),btn(prefs.romaji?"Hide rōmaji":"Show rōmaji",()=>{prefs.romaji=!prefs.romaji;storePrefs();render()},"full"),btn(prefs.english?"Hide English in sentence list":"Show English in sentence list",()=>{prefs.english=!prefs.english;storePrefs();render()},"full")),card(el("h3","","Install on your phone"),para("iPhone: open in Safari, tap Share, then Add to Home Screen. Android: open in Chrome, tap the menu, then Install app or Add to Home screen."),para("Study packs and progress are stored locally in this browser or installed app. Import after installation if the browser and installed app use separate storage. Keep your downloaded pack as a backup. Audio depends on device speech support. The app can work offline after its files have been cached successfully.","notice")),card(el("h3","","App updates"),para("Updates are checked automatically when you open or return to the app. Your study progress stays on this device.","muted"),btn("Check for updates",async()=>{await checkAppUpdate();if(!reloadPending){notice="Update check requested. New versions install automatically when available.";render()}},"full")),para("Nihongo Benkyo · v3.3.48","muted"))}
 function render(){main.replaceChildren();for(const b of document.querySelectorAll("nav button")){if(b.dataset.view===(["reader","lesson","notes","words","sentences","grammar"].includes(view)?"lessons":["practice","blanks","listen"].includes(view)?"review":view))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}if(notice){let c=card(para(notice));if(!busy)c.append(btn("Dismiss",()=>{notice="";render()}));main.append(c)}if(view==="progress"||view==="home")progressPage();else if(view==="lessons")lessonLibrary();else if(view==="lesson")lessonPage();else if(view==="notes")notesPage();else if(view==="grammar")grammarPage();else if(view==="review")reviewPage();else if(view==="listen")listeningPage();else if(view==="reader")reader();else if(view==="words"||view==="sentences")study(view);else if(view==="practice")practice();else if(view==="blanks")fillBlanks();else settings()}
 for(const b of document.querySelectorAll("nav button"))b.onclick=()=>nav(b.dataset.view);$("#settings-top")?.addEventListener("click",()=>nav("settings"));
 $("#settings-top")?.before(sentenceSizeControl());
