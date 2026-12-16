@@ -1,0 +1,24 @@
+{
+  "id": "/moje-aplikace/nihongo-benkyo-beta/",
+  "name": "Nihongo Benkyo Beta",
+  "short_name": "Nihongo Beta",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f3e7",
+  "theme_color": "#704833",
+  "icons": [
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
