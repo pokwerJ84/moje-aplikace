@@ -62,12 +62,14 @@ header .brand{flex:1}header .quiet{padding:6px;min-width:38px}.menu-item{display
   font-size: .75rem;
   line-height: 1.3;
 }
+.vocabulary-headword-row,
 .vocabulary-headword { max-width: 100%; min-width: 0; }
+.vocabulary-headword-row { display: flex; align-items: flex-start; gap: 6px; }
 .vocabulary-word[open] > .vocabulary-summary {
   min-width: 0;
   align-items: flex-start;
   padding: 8px 8px 6px;
-  padding-inline: 58px 54px;
+  padding-inline-end: 54px;
   text-align: left;
 }
 .vocabulary-word[open] .vocabulary-headword {
@@ -88,11 +90,9 @@ header .brand{flex:1}header .quiet{padding:6px;min-width:38px}.menu-item{display
 .vocabulary-word[open] .vocabulary-headword .token-jp { text-align: left; }
 .vocabulary-listen { display: none; }
 .vocabulary-word[open] .vocabulary-listen {
-  position: absolute;
-  inset-block-start: 8px;
-  inset-inline-start: 8px;
   display: grid;
   place-items: center;
+  flex: none;
   width: 44px;
   min-height: 44px;
   padding: 0;
