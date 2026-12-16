@@ -188,18 +188,21 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
 .vocabulary-form-heading :is(.verb,.suruverb,.adj) { padding-inline-end: 16px; }
 .vocabulary-form-heading > p { margin: 0; overflow-wrap: anywhere; }
 .verb-test-reveal { display: none; }
-html[data-verb-test] .vocabulary-verb-form:not([data-test-revealed]) .verb-test-answer,
+html[data-verb-test] .vocabulary-verb-form .verb-test-answer,
 html[data-verb-test] .vocabulary-verb-form:not([data-test-revealed]) > .inline-example { display: none; }
 html[data-verb-test] .vocabulary-verb-form:not([data-test-revealed]) > .example-trigger { visibility: hidden; }
-html[data-verb-test] .vocabulary-verb-form:not([data-test-revealed]) .verb-test-reveal {
+html[data-verb-test] .verb-test-reveal {
   display: inline-grid;
   align-items: center;
+  max-width: 100%;
   min-height: 44px;
   padding: 0;
   border: 0;
   background: transparent;
 }
-.verb-test-reveal .token { width: 104px; min-height: 36px; }
+.verb-test-placeholder { width: 104px; min-height: 36px; }
+.verb-test-reveal[aria-expanded="false"] > :not(.verb-test-placeholder),
+.verb-test-reveal[aria-expanded="true"] > .verb-test-placeholder { display: none; }
 .vocabulary-form > .example-trigger { margin: 6px 8px 6px 0; }
 .time-visuals {
   grid-column: 1 / -1;
