@@ -309,6 +309,11 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
   overflow-wrap: anywhere;
 }
 .vocabulary-grid > .vocabulary-word[open] { grid-column: 1 / -1; }
+main:has(.vocabulary-word[open])::after {
+  content: "";
+  display: block;
+  height: var(--vocabulary-scroll-room, 0px);
+}
 .word-example p { margin: 4px 0 2px; }
 .word-example .example-target { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 4px; }
 .word-example .row button { min-width: 44px; }
