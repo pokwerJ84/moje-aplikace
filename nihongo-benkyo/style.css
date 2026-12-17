@@ -199,11 +199,11 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
 .vocabulary-form-heading .roman-token { font-size: 14px; }
 .vocabulary-form-heading :is(.verb,.suruverb,.adj) { padding-inline-end: 16px; }
 .vocabulary-form-heading > p { margin: 0; overflow-wrap: anywhere; }
-.verb-test-reveal { display: none; }
-.vocabulary-word[data-verb-test] .vocabulary-verb-form .verb-test-answer,
-.vocabulary-word[data-verb-test] .vocabulary-verb-form:not([data-test-revealed]) > .inline-example { display: none; }
-.vocabulary-word[data-verb-test] .vocabulary-verb-form:not([data-test-revealed]) > .example-trigger { visibility: hidden; }
-.vocabulary-word[data-verb-test] .verb-test-reveal {
+.form-test-reveal { display: none; }
+.vocabulary-word[data-form-test] .vocabulary-form .form-test-answer,
+.vocabulary-word[data-form-test] .vocabulary-form:not([data-test-revealed]) > .inline-example { display: none; }
+.vocabulary-word[data-form-test] .vocabulary-form:not([data-test-revealed]) > .example-trigger { visibility: hidden; }
+.vocabulary-word[data-form-test] .form-test-reveal {
   display: inline-grid;
   align-items: center;
   max-width: 100%;
@@ -212,10 +212,10 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
   border: 0;
   background: transparent;
 }
-.verb-test-placeholder { width: 104px; min-height: 36px; }
-.verb-test-reveal[aria-expanded="false"] > :not(.verb-test-placeholder),
-.verb-test-reveal[aria-expanded="true"] > .verb-test-placeholder { display: none; }
-.verb-test-toggle {
+.form-test-placeholder { width: 104px; min-height: 36px; }
+.form-test-reveal[aria-expanded="false"] > :not(.form-test-placeholder),
+.form-test-reveal[aria-expanded="true"] > .form-test-placeholder { display: none; }
+.form-test-toggle {
   display: inline-grid;
   place-items: center;
   min-width: 44px;
@@ -223,7 +223,7 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
   margin: 4px 8px;
   padding: 8px;
 }
-.verb-test-toggle svg {
+.form-test-toggle svg {
   width: 22px;
   height: 22px;
   fill: none;
@@ -232,7 +232,7 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.verb-test-toggle[aria-pressed="false"] .verb-test-slash { display: none; }
+.form-test-toggle[aria-pressed="false"] .form-test-slash { display: none; }
 .vocabulary-form > .example-trigger { margin: 6px 8px 6px 0; }
 .time-visuals {
   grid-column: 1 / -1;
@@ -343,17 +343,18 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
 .vocabulary-word[open]:has(> .vocabulary-card-actions > .example-trigger) > .vocabulary-summary {
   min-block-size: 108px;
 }
-.vocabulary-word[open]:has(> .vocabulary-card-actions > .verb-test-toggle) .vocabulary-learn {
-  inset-inline-end: 58px;
+.vocabulary-word[open]:has(> .vocabulary-card-actions > .form-test-toggle + .example-trigger) > .vocabulary-summary {
+  padding-inline-end: 144px;
 }
 .vocabulary-card-actions > button {
   position: absolute;
+  inset-block-start: 58px;
   inset-inline-end: 8px;
   min-height: 44px;
   margin: 0;
 }
-.vocabulary-card-actions > .verb-test-toggle { inset-block-start: 8px; }
-.vocabulary-card-actions > .example-trigger { inset-block-start: 58px; }
+.vocabulary-card-actions > .example-trigger { width: 80px; }
+.vocabulary-card-actions:has(> .example-trigger) > .form-test-toggle { inset-inline-end: 94px; }
 
 .sentence-size { display: flex; flex: none; gap: 2px; margin-inline: 2px 4px; }
 .sentence-size button { min-width: 32px; padding: 3px 4px; font-size: 11px; }
