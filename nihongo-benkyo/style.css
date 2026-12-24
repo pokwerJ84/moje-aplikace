@@ -44,6 +44,23 @@ header .brand{flex:1}header .quiet{padding:6px;min-width:38px}.menu-item{display
 .vocabulary-summary .token-pair { gap: 2px; }
 .vocabulary-summary .token { min-height: 24px; padding-block: 2px; }
 .vocabulary-summary .related-meaning { margin: 0; }
+.vocabulary-grid .vocabulary-word:not([open]) > .vocabulary-summary {
+  container-type: inline-size;
+}
+.vocabulary-grid .vocabulary-word:not([open]) .roman-token.suruverb:has(.suru-suffix) {
+  flex-wrap: wrap;
+  gap: 2px 3px;
+  font-size: clamp(12px, 10.5cqi, 18px);
+  padding-inline: 3px 13px;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
+}
+.vocabulary-grid .vocabulary-word:not([open]) .roman-token.suruverb:has(.suru-suffix) > span {
+  overflow-wrap: normal;
+}
+.vocabulary-grid .vocabulary-word:not([open]) .roman-token.suruverb:has(.suru-suffix) > .inset {
+  margin: 0;
+  padding: 1px 3px;
+}
 .vocabulary-learn {
   position: absolute;
   inset-block-start: 3px;
