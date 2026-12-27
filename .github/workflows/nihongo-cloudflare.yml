@@ -1,0 +1,103 @@
+name: Deploy Nihongo Benkyo to private Cloudflare Pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'nihongo-benkyo/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nihongo-benkyo-private-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository == 'pokwerJ84/moje-aplikace' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Check static app
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s nihongo-benkyo/index.html
+          test -s nihongo-benkyo/app.js
+          test -s nihongo-benkyo/lessons.json
+          test -s nihongo-benkyo/sw.js
+          python3 -m json.tool nihongo-benkyo/lessons.json >/dev/null
+
+      - name: Check existing project and production branch
+        id: project
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.NIHONGO_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.NIHONGO_CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "::error::Add the Nihongo Cloudflare token and account ID in GitHub Actions secrets first."
+            exit 1
+          fi
+          project="$(curl --silent --show-error --fail-with-body \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/nihongo-benkyo-private")"
+          branch="$(jq -er 'select(.success == true) | .result | select(.name == "nihongo-benkyo-private" and .subdomain == "nihongo-benkyo-private.pages.dev") | .production_branch | select(type == "string" and length > 0)' <<< "$project")"
+          if [[ ! "$branch" =~ ^[a-zA-Z0-9._/-]+$ ]]; then
+            echo "::error::Unexpected production branch. No deployment was made."
+            exit 1
+          fi
+          # Only deploy to the existing production branch; no preview branches.
+          printf 'branch=%s\n' "$branch" >> "$GITHUB_OUTPUT"
+
+      - name: Check existing login protection
+        shell: bash
+        run: |
+          set -euo pipefail
+          headers="$(curl -sS -D - -o /dev/null --max-time 30 https://nihongo-benkyo-private.pages.dev/)"
+          if ! grep -Eiq '^location: https://[^/]+\.cloudflareaccess\.com/cdn-cgi/access/login' <<< "$headers"; then
+            echo "::error::Cloudflare Access redirect not confirmed. No deployment was made."
+            exit 1
+          fi
+
+      - name: Deploy existing production project
+        id: deploy
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4
+        with:
+          apiToken: ${{ secrets.NIHONGO_CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.NIHONGO_CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: nihongo-benkyo
+          command: pages deploy . --project-name=nihongo-benkyo-private --branch=${{ steps.project.outputs.branch }}
+
+      - name: Check login protection after deployment
+        shell: bash
+        env:
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment-url }}
+          DEPLOYMENT_ENV: ${{ steps.deploy.outputs.pages-environment }}
+        run: |
+          set -euo pipefail
+          if [[ "$DEPLOYMENT_ENV" != "production" ]]; then
+            echo "::error::Expected a production deployment."
+            exit 1
+          fi
+          if [[ ! "$DEPLOYMENT_URL" =~ ^https://([a-z0-9-]+\.)?nihongo-benkyo-private\.pages\.dev/?$ ]]; then
+            echo "::error::Unexpected deployment URL. Review immediately."
+            exit 1
+          fi
+          for url in "https://nihongo-benkyo-private.pages.dev" "${DEPLOYMENT_URL%/}"; do
+            for path in "/" "/lessons.json"; do
+              headers="$(curl -sS -D - -o /dev/null --max-time 30 "$url$path")"
+              if ! grep -Eiq '^location: https://[^/]+\.cloudflareaccess\.com/cdn-cgi/access/login' <<< "$headers"; then
+                echo "::error::Deployment completed, but Cloudflare Access redirect was not confirmed. Review immediately."
+                exit 1
+              fi
+            done
+          done
