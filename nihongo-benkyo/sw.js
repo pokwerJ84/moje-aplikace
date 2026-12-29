@@ -1,5 +1,5 @@
-// Nihongo Benkyo 3.3.66: atomic shell updates, cache-first study, on-demand PDFs.
-const CACHE='nihongo-benkyo-v97';
+// Nihongo Benkyo 3.3.67: atomic shell updates, cache-first study, on-demand PDFs.
+const CACHE='nihongo-benkyo-v98';
 const PDF_CACHE='nihongo-benkyo-pdfs-v93';
 const SCOPE=new URL(self.registration.scope);
 const url=path=>new URL(path,SCOPE).href;
@@ -117,3 +117,4 @@ self.addEventListener('fetch',event=>{
   }
   // Never intercept Cloudflare Access authentication or unrelated requests.
 });
+
