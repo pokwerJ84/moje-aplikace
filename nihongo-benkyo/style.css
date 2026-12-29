@@ -453,3 +453,6 @@ html[data-sentence-size="small"] .sentence-line .example-target { outline-width:
 html[data-sentence-size="small"] .sentence-text { font-size: .6875rem; line-height: 1.4; }
 html[data-sentence-size="small"] .word-example .example-japanese { font-size: .875rem; }
 html[data-sentence-size="small"] p.sentence-text { margin-block: 4px; }
+
+/* Separate the Back and PDF actions on the Study material screen. */
+main > .study-material-back{display:block;width:fit-content;margin-bottom:12px}
