@@ -3,7 +3,7 @@ name: Deploy Nihongo Benkyo to private Cloudflare Pages
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [nihongo-cloudflare]
     paths:
       - 'nihongo-benkyo/**'
 
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.repository == 'pokwerJ84/moje-aplikace' && github.ref == 'refs/heads/main'
+    if: github.repository == 'pokwerJ84/moje-aplikace' && github.ref == 'refs/heads/nihongo-cloudflare'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

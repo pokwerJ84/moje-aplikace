@@ -79,9 +79,7 @@ header .brand{flex:1}header .quiet{padding:6px;min-width:38px}.menu-item{display
   font-size: .75rem;
   line-height: 1.3;
 }
-.vocabulary-headword-row,
 .vocabulary-headword { max-width: 100%; min-width: 0; }
-.vocabulary-headword-row { display: flex; align-items: flex-start; gap: 6px; }
 .vocabulary-word[open] > .vocabulary-summary {
   min-width: 0;
   align-items: flex-start;
@@ -105,15 +103,6 @@ header .brand{flex:1}header .quiet{padding:6px;min-width:38px}.menu-item{display
   padding-block: 4px;
 }
 .vocabulary-word[open] .vocabulary-headword .token-jp { text-align: left; }
-.vocabulary-listen { display: none; }
-.vocabulary-word[open] .vocabulary-listen {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  min-height: 44px;
-  padding: 0;
-}
 .vocabulary-word[open] .vocabulary-learn { inset-block-start: 8px; inset-inline-end: 8px; }
 .vocabulary-library-button {
   display: flex;
@@ -278,6 +267,9 @@ h1, h2, .brand strong { font-family: Georgia, serif; }
 .time-diagram-steps.months { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .time-diagram-step {
   display: grid;
+  text-align: center;
+  min-height: 44px;
+  border: 1px solid var(--line);
   align-content: center;
   gap: 1px;
   width: 100%;
@@ -349,16 +341,6 @@ main:has(.vocabulary-word[open])::after {
 .trainer-example .actionrow button { flex: 0 0 auto; padding-inline: 8px; font-size: .75rem; }
 .trainer-example .actionrow small { font-size: .6875rem; }
 
-.review-word-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  justify-items: start;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
-
 .vocabulary-word[open]:has(> .vocabulary-card-actions > button) > .vocabulary-summary {
   padding-inline-end: 108px;
 }
@@ -394,6 +376,21 @@ main:has(.vocabulary-word[open])::after {
   text-align: left;
 }
 .inline-example[hidden] { display: none; }
+.flashcard-word-trigger {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.flashcard-word-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.flashcard-examples {
+  width: 100%;
+  margin: 0;
+}
+
 .example-trigger {
   margin: 6px 8px;
   justify-self: end;
