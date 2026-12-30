@@ -230,7 +230,7 @@ const legend=()=>{let d=el("div","legend");for(const t of ["noun","verb","adj","
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function scopeControl(){let sel=el("select");sel.setAttribute("aria-label","Study scope");const opts=[["all","All lessons"],...lessons.map(l=>[String(l.id),titleId(l.id)+" · "+l.title])];for(const [v,t] of opts){let o=el("option","",t);o.value=v;sel.append(o)}sel.value=String(prefs.scope);sel.onchange=()=>{prefs.scope=sel.value;storePrefs();search="";resetDeck();render()};return sel}
 function chooseScope(id){prefs.scope=String(id);storePrefs();search="";resetDeck()}
-function nav(to){view=to;if(reloadPending&&to!=="practice"&&to!=="reader"&&to!=="blanks"&&to!=="review"&&!busy){location.reload();return;}search="";if(to==="grammar")grammarTab="lesson";if(to==="practice")resetDeck();if(to==="blanks")resetBlanks();if(to!=="reader"&&pdfURL){URL.revokeObjectURL(pdfURL);pdfURL=""}render();window.scrollTo(0,0)}
+function nav(to){view=to;if(reloadPending&&to!=="practice"&&to!=="reader"&&to!=="blanks"&&to!=="review"&&to!=="interactive"&&!busy){location.reload();return;}search="";if(to==="grammar")grammarTab="lesson";if(to==="practice")resetDeck();if(to==="blanks")resetBlanks();if(to!=="reader"&&pdfURL){URL.revokeObjectURL(pdfURL);pdfURL=""}render();window.scrollTo(0,0)}
 let readerBackView="lessons";
 function openReader(id){readerBackView=view==="notes"?"notes":"lessons";readerId=id;pageIndex=0;view="reader";render();window.scrollTo(0,0)}
 function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open("nihongo-benkyo-local-v1",1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("lessons"))r.result.createObjectStore("lessons",{keyPath:"id"})};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
@@ -1357,7 +1357,7 @@ function flashcardContent(item){
   else flash.append(btn("Reveal answer",()=>{flipped=true;render()},"primary"));
   return flash;
 }
-function practice(){header("Practice","Choose a lesson or review the entire course.");main.append(btn("Fill in the blanks",()=>nav("blanks"),"full"));main.append(scopeControl());let settings=el("div","stack");for(const [k,opts] of [["practiceType",[["words","Words"],["sentences","Sentences"]]],["mode",[["flash","Flashcards"],["quiz","Multiple choice"]]],["direction",[["jp","Japanese → English"],["en","English → Japanese"]]]]){let c=el("div","actionrow");for(const [v,t] of opts)c.append(btn(t,()=>{prefs[k]=v;storePrefs();resetDeck();render()},prefs[k]===v?"selected":""));settings.append(c)}settings.append(btn(prefs.onlyNew?"✓ Unlearned only":"All items",()=>{prefs.onlyNew=!prefs.onlyNew;storePrefs();resetDeck();render()},prefs.onlyNew?"selected":""));main.append(settings);if(!deck.length){main.append(card(para("No items for this selection."),btn("Study all items",()=>{prefs.onlyNew=false;storePrefs();resetDeck();render()})));return}if(index>=deck.length){main.append(card(el("h2","","Session complete"),para(prefs.mode==="quiz"?score+" correct out of "+attempts+" questions.":"You reviewed "+deck.length+" items."),btn("Shuffle and repeat",()=>{resetDeck();render()},"primary full")));return}let x=deck[index];main.append(card(row(el("small","",String(index+1)+" / "+deck.length),el("small","","Lesson "+titleId(x.lesson))),bar(index,deck.length)));if(prefs.mode==="flash"){main.append(flashcardContent(x),actions(btn("Study again",()=>nextCard(false)),btn("✓ I know it",()=>nextCard(true),"primary")),actions(btn("‹ Previous",()=>{if(index>0){index--;flipped=false;prepareChoices();render()}}),btn("Skip ›",()=>nextCard())))}else{let f=card(promptNode(x));for(let i=0;i<choices.length;i++){let c=choices[i],b=btn(prefs.direction==="en"&&prefs.romaji?(c.item.romaji||c.label)+" · "+c.label:c.label,()=>{if(selected>=0)return;selected=i;attempts++;if(c.correct){score++;mark(x,true)}else mark(x,false);render()},"choice"+(x.kind==="sentences"?" sentence-text":"")+(selected>=0?(c.correct?" good":i===selected?" bad":""):""));b.disabled=selected>=0;f.append(b)}if(selected>=0){f.append(para(choices[selected].correct?"Correct!":"Not quite. Here is the answer."),answerNode(x),btn("Next question",()=>nextCard(),"primary full"))}main.append(f,para(score+" correct / "+attempts+" answered","muted"))}}
+function practice(){header("Practice","Choose a lesson or review the entire course.");main.append(menuItem("Interactive Builder","Build sentences and practice grammar",()=>openInteractive(prefs.scope)));main.append(btn("Fill in the blanks",()=>nav("blanks"),"full"));main.append(scopeControl());let settings=el("div","stack");for(const [k,opts] of [["practiceType",[["words","Words"],["sentences","Sentences"]]],["mode",[["flash","Flashcards"],["quiz","Multiple choice"]]],["direction",[["jp","Japanese → English"],["en","English → Japanese"]]]]){let c=el("div","actionrow");for(const [v,t] of opts)c.append(btn(t,()=>{prefs[k]=v;storePrefs();resetDeck();render()},prefs[k]===v?"selected":""));settings.append(c)}settings.append(btn(prefs.onlyNew?"✓ Unlearned only":"All items",()=>{prefs.onlyNew=!prefs.onlyNew;storePrefs();resetDeck();render()},prefs.onlyNew?"selected":""));main.append(settings);if(!deck.length){main.append(card(para("No items for this selection."),btn("Study all items",()=>{prefs.onlyNew=false;storePrefs();resetDeck();render()})));return}if(index>=deck.length){main.append(card(el("h2","","Session complete"),para(prefs.mode==="quiz"?score+" correct out of "+attempts+" questions.":"You reviewed "+deck.length+" items."),btn("Shuffle and repeat",()=>{resetDeck();render()},"primary full")));return}let x=deck[index];main.append(card(row(el("small","",String(index+1)+" / "+deck.length),el("small","","Lesson "+titleId(x.lesson))),bar(index,deck.length)));if(prefs.mode==="flash"){main.append(flashcardContent(x),actions(btn("Study again",()=>nextCard(false)),btn("✓ I know it",()=>nextCard(true),"primary")),actions(btn("‹ Previous",()=>{if(index>0){index--;flipped=false;prepareChoices();render()}}),btn("Skip ›",()=>nextCard())))}else{let f=card(promptNode(x));for(let i=0;i<choices.length;i++){let c=choices[i],b=btn(prefs.direction==="en"&&prefs.romaji?(c.item.romaji||c.label)+" · "+c.label:c.label,()=>{if(selected>=0)return;selected=i;attempts++;if(c.correct){score++;mark(x,true)}else mark(x,false);render()},"choice"+(x.kind==="sentences"?" sentence-text":"")+(selected>=0?(c.correct?" good":i===selected?" bad":""):""));b.disabled=selected>=0;f.append(b)}if(selected>=0){f.append(para(choices[selected].correct?"Correct!":"Not quite. Here is the answer."),answerNode(x),btn("Next question",()=>nextCard(),"primary full"))}main.append(f,para(score+" correct / "+attempts+" answered","muted"))}}
 
 let blankScope=load("nb.blankScope","all"),blankMode=load("nb.blankMode","choice"),blankDeck=[],blankIndex=0,blankScore=0,blankAttempts=0,blankResult=null,blankOptions=[],blankPool=[];
 const previousBlankRounds=new Map();
@@ -1443,7 +1443,7 @@ function progressPage(){
   ));
   const lesson=findLesson(currentLesson)||lessons[0];
   if(lesson)main.append(menuItem("Continue lesson","Lesson "+titleId(lesson.id)+" · "+lesson.title,()=>launchLesson(lesson.id,"lesson")));
-  main.append(menuItem("Daily review","Practice difficult words",()=>nav("review")));
+  main.append(menuItem("Daily Practice","Mixed interactive training",()=>openInteractive("all")),menuItem("Daily review","Practice difficult words",()=>nav("review")));
 }
 function lessonLibrary(){header("Lessons","Choose a lesson to study.");if(!lessons.length){main.append(card(para("No lessons available on this device yet."),btn("Retry download",()=>syncLessons(true),"primary full"),btn("Import lesson pack",()=>fileInput.click(),"full")));return}if(lessons.length){
     const openVocabulary=btn("",()=>{chooseScope("all");nav("words")},"primary full vocabulary-library-button");
@@ -1452,7 +1452,7 @@ function lessonLibrary(){header("Lessons","Choose a lesson to study.");if(!lesso
     openVocabulary.append(add(el("span"),el("strong","","Browse vocabulary"),el("small","","All lessons")),chevron);
     main.append(openVocabulary);
   }for(let l of lessons){let p=progress([l]),b=btn("",()=>launchLesson(l.id,"lesson"),"menu-item");b.append(el("span","num",titleId(l.id)),add(el("span","grow"),el("strong","",l.title),el("small","",p.learned+"/"+p.words+" words · "+p.sentences+" sentences")),el("span","menu-chevron","›"));main.append(b)}}
-function lessonPage(){let l=findLesson(currentLesson);if(!l){lessonLibrary();return}main.append(add(el("div","study-material-back-bar"),btn("← Back",()=>nav("lessons"),"study-material-back")));header("Lesson "+titleId(l.id),l.title);let p=progress([l]);main.append(card(bar(p.learned,p.words),para(p.learned+" / "+p.words+" words learned","muted")));for(let [t,d,v] of [["Study material",(l.pdf||l.pdfPath)?"Original PDF":"Interactive lesson notes · original PDF not attached","notes"],["Vocabulary","Related words and forms","words"],["Grammar","Particles and conjugation","grammar"],["Example sentences","Read sentences in context","sentences"],["Practice","Flashcards and quizzes","practice"]])main.append(menuItem(t,d,()=>launchLesson(l.id,v)))}
+function lessonPage(){let l=findLesson(currentLesson);if(!l){lessonLibrary();return}main.append(add(el("div","study-material-back-bar"),btn("← Back",()=>nav("lessons"),"study-material-back")));header("Lesson "+titleId(l.id),l.title);let p=progress([l]);main.append(card(bar(p.learned,p.words),para(p.learned+" / "+p.words+" words learned","muted")));for(let [t,d,v] of [["Study material",(l.pdf||l.pdfPath)?"Original PDF":"Interactive lesson notes · original PDF not attached","notes"],["Vocabulary","Related words and forms","words"],["Grammar","Particles and conjugation","grammar"],["Example sentences","Read sentences in context","sentences"],["Interactive practice","Build sentences and practice grammar","interactive"],["Practice","Flashcards and quizzes","practice"]])main.append(menuItem(t,d,()=>v==="interactive"?openInteractive(l.id,"lesson"):launchLesson(l.id,v)))}
 function notesPage(){let l=findLesson(currentLesson);if(!l){lessonLibrary();return}header("Lesson "+titleId(l.id)+" · Study material",l.title);main.append(add(el("div","study-material-back-bar"),btn("← Back",()=>nav("lesson"),"study-material-back")));if(l.pdf||l.pdfPath)main.append(btn("Open original PDF",()=>openReader(l.id),"primary full"));else main.append(card(para("Original PDF not attached. Read the interactive lesson notes below.","muted"),btn("Attach original PDF",()=>{pdfTarget=l.id;pdfInput.click()},"full")));appendIntroductionPractice(l);main.append(el("h2","","Vocabulary"));const words=entries("words",[l]);
 vocabularyGroups(main,words,false,true,l.id);main.append(assessmentSection("Example sentences",l.sentences.map(s=>sentenceAssessmentItem(s,l.id)),assessedSentenceCard));
   appendLessonPractice(l);
@@ -1770,10 +1770,306 @@ function grammarVerbTrainer(lesson){
   }
 }
 function dueWords(){let now=Date.now();return entries("words",lessons).filter(w=>!reviewRecords[key(w)]||reviewRecords[key(w)].due<=now).sort((a,b)=>(reviewRecords[key(a)]?.due||0)-(reviewRecords[key(b)]?.due||0))}
-function reviewPage(){header("Daily review","Review a small batch of words.");if(!reviewStarted){let due=dueWords();main.append(card(el("h2","",due.length+" words ready"),para("Practice up to 15 words per session. Difficult words return sooner.","muted"),btn("Start review",()=>{reviewSession=due.slice(0,15);reviewIndex=0;reviewReveal=false;reviewStarted=true;render()},"primary full")),menuItem("Flashcards & quiz","Choose lesson, direction and mode",()=>nav("practice")),menuItem("Fill in the blanks","Complete sentence cards",()=>nav("blanks")));return}let w=reviewSession[reviewIndex];if(!w){main.append(card(el("h2","","Review complete"),para(reviewIndex+" words reviewed"),btn("Back to review",()=>{reviewStarted=false;render()},"primary full")));return}main.append(para((reviewIndex+1)+" / "+reviewSession.length,"muted"),bar(reviewIndex,reviewSession.length));let box=card(wordCard(w));if(!reviewReveal)box.append(btn("Reveal meaning",()=>{reviewReveal=true;render()},"primary full"));else{box.append(el("h2","",w.en));let g=el("div","grid");for(let [name,days] of [["Again",0.007],["Hard",1],["Good",3],["Easy",7]])g.append(btn(name,()=>{let prev=reviewRecords[key(w)]?.interval||0;let interval=name==="Again"?days:Math.max(days,prev*(name==="Easy"?2.5:name==="Good"?1.8:1.2));reviewRecords[key(w)]={due:Date.now()+interval*86400000,interval};save("nb.reviewRecords",reviewRecords);reviewIndex++;reviewReveal=false;render()}));box.append(g)}main.append(box,btn("End session",()=>{reviewStarted=false;render()}))}
-function settings(){header("Settings","Your device, your study data.");let p=progress(lessons);main.append(card(el("h3","","Study progress"),para(p.learned+" / "+p.words+" words · "+p.slearned+" / "+p.sentences+" sentences"),bar(p.learned,p.words),btn("Export progress",()=>{let blob=new Blob([JSON.stringify({format:"nihongo-progress-v1",known,studyResults},null,2)],{type:"application/json"});let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="Nihongo_Progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},"full")));let box=card(el("h3","","Lessons"),para("Import additional packs to add new lessons or replace existing lesson IDs. Your learned words and sentences stay marked.","muted"),btn("Import lesson pack",()=>fileInput.click(),"primary full"));main.append(box,card(el("h3","","Display"),btn(prefs.romaji?"Hide rōmaji":"Show rōmaji",()=>{prefs.romaji=!prefs.romaji;storePrefs();render()},"full")),card(el("h3","","Install on your phone"),para("iPhone: open in Safari, tap Share, then Add to Home Screen. Android: open in Chrome, tap the menu, then Install app or Add to Home screen."),para("Study packs and progress are stored locally in this browser or installed app. Import after installation if the browser and installed app use separate storage. Keep your downloaded pack as a backup. After the first successful download, the lesson library can open offline. PDFs are saved separately on this device when downloaded.","notice")),card(el("h3","","Offline PDFs"),para("Download the lesson PDFs once while connected to Wi-Fi. Study cards and exercises are already stored separately.","muted"),btn("Download all PDFs",downloadOfflinePdfs,"full"),para(offlinePdfStatus,"muted")),card(el("h3","","App updates"),para("Updates are checked automatically when you open or return to the app. Your study progress stays on this device.","muted"),btn("Check for updates",async()=>{lastUpdateCheck=0;await checkAppUpdate();if(!reloadPending){notice="Update check requested. New versions install automatically when available.";render()}},"full")),para("Nihongo Benkyo · v3.3.68","muted"))}
-function render(){main.replaceChildren();for(const b of document.querySelectorAll("nav button")){if(b.dataset.view===(["reader","lesson","notes","words","sentences","grammar"].includes(view)?"lessons":["practice","blanks"].includes(view)?"review":view))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}if(notice){let c=card(para(notice));if(!busy)c.append(btn("Dismiss",()=>{notice="";render()}));main.append(c)}if(view==="progress"||view==="home")progressPage();else if(view==="lessons")lessonLibrary();else if(view==="lesson")lessonPage();else if(view==="notes")notesPage();else if(view==="grammar")grammarPage();else if(view==="review")reviewPage();else if(view==="reader")reader();else if(view==="words"||view==="sentences")study(view);else if(view==="practice")practice();else if(view==="blanks")fillBlanks();else settings()}
-for(const b of document.querySelectorAll("nav button"))b.onclick=()=>nav(b.dataset.view);$("#settings-top")?.addEventListener("click",()=>nav("settings"));
+function reviewPage(){header("Daily review","Review a small batch of words.");if(!reviewStarted){let due=dueWords();main.append(card(el("h2","",due.length+" words ready"),para("Practice up to 15 words per session. Difficult words return sooner.","muted"),btn("Start review",()=>{reviewSession=due.slice(0,15);reviewIndex=0;reviewReveal=false;reviewStarted=true;render()},"primary full")),menuItem("Interactive Builder","Sentence building and grammar",()=>openInteractive("all")),menuItem("Flashcards & quiz","Choose lesson, direction and mode",()=>nav("practice")),menuItem("Fill in the blanks","Complete sentence cards",()=>nav("blanks")));return}let w=reviewSession[reviewIndex];if(!w){main.append(card(el("h2","","Review complete"),para(reviewIndex+" words reviewed"),btn("Back to review",()=>{reviewStarted=false;render()},"primary full")));return}main.append(para((reviewIndex+1)+" / "+reviewSession.length,"muted"),bar(reviewIndex,reviewSession.length));let box=card(wordCard(w));if(!reviewReveal)box.append(btn("Reveal meaning",()=>{reviewReveal=true;render()},"primary full"));else{box.append(el("h2","",w.en));let g=el("div","grid");for(let [name,days] of [["Again",0.007],["Hard",1],["Good",3],["Easy",7]])g.append(btn(name,()=>{let prev=reviewRecords[key(w)]?.interval||0;let interval=name==="Again"?days:Math.max(days,prev*(name==="Easy"?2.5:name==="Good"?1.8:1.2));reviewRecords[key(w)]={due:Date.now()+interval*86400000,interval};save("nb.reviewRecords",reviewRecords);reviewIndex++;reviewReveal=false;render()}));box.append(g)}main.append(box,btn("End session",()=>{reviewStarted=false;render()}))}
+// Offline interactive practice, using the same lesson data and progress records.
+const interactiveLabels={daily:"Daily Practice",builder:"Sentence Builder",cloze:"Fill in the blanks",transform:"Change the sentence",conversation:"Conversation Practice",word:"Vocabulary"};
+let interactiveScope=load("nb.interactiveScope","all"),interactiveBack="lessons",interactiveSession=null,interactiveTransform=null;
+const interactiveRecords=load("nb.interactiveRecords",{})||{};
+const interactiveStats=load("nb.interactiveStats",{})||{};
+const interactiveDate=()=>{const d=new Date;return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
+function interactiveLessons(scope=interactiveScope){return scope==="all"?lessons:lessons.filter(l=>String(l.id)===String(scope))}
+function interactiveTokens(s){
+  if(!Array.isArray(s?.tokens)||!s.tokens.length||typeof s.en!=="string")return null;
+  let readings;try{readings=sentenceReadings(s)}catch{return null}
+  if(!readings||readings.length!==s.tokens.length||readings.some(r=>!r?.trim()))return null;
+  return s.tokens.map(([jp,type],i)=>[jp,type,readings[i]]);
+}
+function interactivePools(ls=interactiveLessons()){
+  const p={word:[],builder:[],cloze:[],conversation:[],transform:[],tokens:[]},seen=new Set();
+  function addItem(kind,lesson,id,fields){
+    const recordKey=JSON.stringify([kind,lesson,id]);
+    if(seen.has(recordKey))return;seen.add(recordKey);
+    p[kind].push({kind,lesson,recordKey,...fields});
+  }
+  const words=entries("words",ls);
+  for(const word of words){
+    if(!word.en||!word.romaji)continue;
+    addItem("word",word.lesson,word.id||word.jp,{word,signature:"word:"+word.jp});
+    p.tokens.push([word.jp,word.type,word.romaji]);
+    const forms=wordForms(word).slice(0,4);
+    if(forms.length===4){
+      const context=word.polite==="申します"?[["田中","noun","tanaka"],"と","give my name as Tanaka","gave my name as Tanaka",false]:undefined;
+      const variants=forms.map(form=>practiceFormExample(word,form,context));
+      if(variants.every(v=>interactiveTokens(v)))p.transform.push({word,variants,lesson:word.lesson});
+    }
+  }
+  function addSentence(s,l,sourceId,resultKey){
+    const tokens=interactiveTokens(s);
+    if(!tokens||tokens.length>18)return;
+    const signature="sentence:"+sentenceText(s),fields={sentence:s,tokens,resultKey,signature};
+    p.tokens.push(...tokens);
+    if(tokens.length>=2)addItem("builder",l.id,sourceId,fields);
+    const grammar=tokens.flatMap((t,i)=>["verb","suruverb","adj","na","end"].includes(t[1])&&blankNorm(t[2])?[i]:[]);
+    const lexical=tokens.flatMap((t,i)=>blankAnswer(t)?[i]:[]);
+    const particles=tokens.flatMap((t,i)=>t[1]==="part"&&blankNorm(t[2])?[i]:[]);
+    const positions=[...new Set([grammar[0]??lexical[0]??particles[0],particles[0]].filter(i=>i!==undefined))];
+    for(const i of positions)addItem("cloze",l.id,sourceId+"-"+i,{...fields,missing:i});
+  }
+  for(const l of ls){
+    const sentenceIds=new Set();
+    for(const s of l.sentences){
+      const id=s.id||sentenceText(s);
+      addSentence(s,l,id,sentenceAssessmentItem(s,l.id).resultKey);
+      sentenceIds.add(sentenceText(s));
+    }
+    for(const [i,ex] of (l.exercises||[]).entries()){
+      if(!ex.answer?.tokens)continue;
+      // Keep separately marked exercises selectable in the mistake review.
+      const resultKey=assessmentKey("exercise",l.id,ex.id||ex.prompt+"|"+ex.answer.jp+"|"+i);
+      if(!sentenceIds.has(sentenceText(ex.answer))||studyResults[resultKey]==="review"){
+        addSentence(ex.answer,l,"exercise-"+i,resultKey);
+      }
+    }
+    for(const [i,qa] of (l.questionsAndAnswers||[]).entries()){
+      const question=interactiveTokens(qa.question),tokens=interactiveTokens(qa.answer);
+      if(!question||!tokens||tokens.length>18)continue;
+      addItem("conversation",l.id,qa.question.id||sentenceText(qa.question)+"-"+i,{question:qa.question,sentence:qa.answer,tokens,resultKey:assessmentKey("qa",l.id,qa.question.id||sentenceText(qa.question)+"-"+i),signature:"qa:"+sentenceText(qa.question)});
+    }
+  }
+  return p;
+}
+function interactiveStatus(q){
+  const record=interactiveRecords[q.recordKey];
+  const manual=q.resultKey?studyResults[q.resultKey]:"";
+  if(manual==="review"||record?.last==="review")return "review";
+  if(manual==="known"||record?.last==="known"||(q.word&&known[wordKey(q.word)])||(q.sentence&&known[sentenceKey(q.sentence)]))return "known";
+  return "";
+}
+function interactivePriority(q,now=Date.now()){
+  const r=interactiveRecords[q.recordKey],status=interactiveStatus(q);
+  if(r?.last==="review")return 0;
+  if(status==="review")return 0.5;
+  if(r&&r.due<=now)return 1;
+  if(q.word&&reviewRecords[wordKey(q.word)]?.due<=now)return 1;
+  if(!status)return 2;
+  return r&&r.due>now?4:3;
+}
+function rankedInteractive(items){return shuffle(items).sort((a,b)=>interactivePriority(a)-interactivePriority(b))}
+function interactiveQueue(mode,p){
+  if(mode!=="daily")return rankedInteractive(p[mode]||[]).slice(0,20);
+  const out=[],used=new Set(),signatures=new Set();
+  function take(items,count,allowSame=false){
+    for(const q of rankedInteractive(items)){
+      if(count<=0)break;
+      if(used.has(q.recordKey)||(!allowSame&&signatures.has(q.signature)))continue;
+      used.add(q.recordKey);signatures.add(q.signature);out.push(q);count--;
+    }
+  }
+  const all=[...p.word,...p.builder,...p.cloze,...p.conversation];
+  // Reserve five genuine difficult items before building the main round.
+  take(all.filter(q=>interactiveStatus(q)==="review"),5);
+  const review=out.splice(0);
+  take(p.word,10);take(p.builder,5);take(p.cloze,5);
+  take(all,25-review.length-out.length);
+  return [...out,...review];
+}
+function openInteractive(scope="all",back="lessons"){
+  interactiveScope=String(scope);save("nb.interactiveScope",interactiveScope);
+  interactiveBack=back;interactiveSession=null;interactiveTransform=null;nav("interactive");
+}
+function startInteractive(mode){
+  interactiveSession=null;interactiveTransform=null;
+  const p=interactivePools();
+  if(mode==="transform"){
+    interactiveTransform={items:shuffle(p.transform),index:0,form:0};
+  }else{
+    const queue=interactiveQueue(mode,p);
+    interactiveSession={mode,queue,pool:p.tokens,index:0,correct:0,answered:0,skipped:0,current:null};
+    prepareInteractive();
+  }
+  render();window.scrollTo(0,0);
+}
+function prepareInteractive(){
+  const s=interactiveSession,q=s?.queue[s.index];if(!q)return;
+  let order=q.tokens?shuffle(q.tokens.map((_,i)=>i)):[];
+  if(order.length>1&&order.every((v,i)=>v===i))order.push(order.shift());
+  s.current={chosen:[],order,result:null,revealed:false,options:q.kind==="cloze"?interactiveClozeOptions(q,s.pool):[],selected:-1};
+}
+function interactiveClozeOptions(q,pool){
+  const target=q.tokens[q.missing],seen=new Set([blankNorm(target[2])]),wrong=[];
+  const [jp,type,ro]=target;
+  function add(t){
+    if(!t||!blankNorm(t[2])||seen.has(blankNorm(t[2]))||t[0]===jp)return;
+    seen.add(blankNorm(t[2]));wrong.push(t);
+  }
+  const forms=type==="adj"||type==="na"?sentenceAdjectiveForms(jp,ro,type):sentenceVerbForms(jp,ro,type);
+  const usePlain=forms.some(f=>f.plainJp===jp||blankNorm(f.plain)===blankNorm(ro));
+  for(const f of forms){
+    if(["adj","na"].includes(type)&&!usePlain&&!forms.some(x=>x.jp===jp))continue;
+    add([usePlain?f.plainJp:f.jp,type,usePlain?f.plain:f.ro]);
+  }
+  if(type==="part")for(const [j,r] of shuffle(particleGuide))add([j,"part",r]);
+  for(const candidate of shuffle(pool.filter(t=>t[1]===type)))if(wrong.length<3)add(candidate);
+  for(const candidate of shuffle(pool))if(wrong.length<3)add(candidate);
+  return shuffle([target,...wrong.slice(0,3)]);
+}
+function interactiveModelMatch(q,chosen){
+  return chosen.length===q.tokens.length&&chosen.every((n,i)=>q.tokens[n][0]===q.tokens[i][0]&&blankNorm(q.tokens[n][2])===blankNorm(q.tokens[i][2]));
+}
+function recordInteractive(correct){
+  const s=interactiveSession,q=s?.queue[s.index],c=s?.current;
+  if(!q||!c||c.result!==null)return;
+  c.result=Boolean(correct);s.answered++;if(correct)s.correct++;
+  const prev=interactiveRecords[q.recordKey]||{},days=correct?Math.max(1,Math.min(30,(prev.interval||0)*2)):0.01;
+  interactiveRecords[q.recordKey]={attempts:(prev.attempts||0)+1,correct:(prev.correct||0)+Number(correct),last:correct?"known":"review",interval:days,due:Date.now()+days*86400000};
+  if(q.word){
+    mark(q.word,correct);
+    reviewRecords[wordKey(q.word)]={due:Date.now()+days*86400000,interval:days};
+    save("nb.reviewRecords",reviewRecords);
+  }else if(q.resultKey){
+    // A correct cloze is only partial recall: retain an existing review mark.
+    if(!correct||q.kind!=="cloze"){
+      studyResults[q.resultKey]=correct?"known":"review";
+      save("nb.studyResults",studyResults);
+      if(q.kind==="builder"&&q.sentence)mark({...q.sentence,kind:"sentences"},correct);
+    }
+  }
+  save("nb.interactiveRecords",interactiveRecords);
+  const day=interactiveDate(),today=interactiveStats[day]||{answered:0,correct:0,dailyAnswered:0};
+  today.answered++;today.correct+=Number(correct);if(s.mode==="daily")today.dailyAnswered++;
+  interactiveStats[day]=today;save("nb.interactiveStats",interactiveStats);
+}
+function nextInteractive(skip=false){
+  const s=interactiveSession;if(!s)return;
+  if(skip&&s.current?.result===null)s.skipped++;
+  s.index++;prepareInteractive();render();window.scrollTo(0,0);
+}
+function interactiveScopeSelect(){
+  const select=el("select","full interactive-scope");
+  select.setAttribute("aria-label","Practice lesson");
+  for(const [v,t] of [["all","All lessons"],...lessons.map(l=>[String(l.id),"Lesson "+titleId(l.id)+" · "+l.title])]){
+    const option=el("option","",t);option.value=v;select.append(option);
+  }
+  if(interactiveScope!=="all"&&!findLesson(interactiveScope))interactiveScope="all";
+  select.value=interactiveScope;
+  select.onchange=()=>{interactiveScope=select.value;save("nb.interactiveScope",interactiveScope);render()};
+  return select;
+}
+function interactiveTile(mode,icon,desc,visual){
+  const b=btn("",()=>startInteractive(mode),"interactive-tile");
+  const picture=el("span","interactive-tile-icon "+mode,icon);picture.setAttribute("aria-hidden","true");
+  const copy=add(el("span","grow"),el("strong","",interactiveLabels[mode]),el("small","",desc));
+  b.append(picture,copy,el("span","menu-chevron","›"));
+  if(visual)b.append(visual);
+  return b;
+}
+function interactivePage(){
+  if(interactiveSession){interactiveRound();return}
+  if(interactiveTransform){interactiveTransformPage();return}
+  header("Builder","Build confidence one sentence at a time.");
+  main.append(interactiveScopeSelect());
+  const today=interactiveStats[interactiveDate()]||{},count=today.dailyAnswered||0;
+  const daily=el("section","interactive-daily");
+  daily.append(add(el("div","interactive-daily-top"),el("span","interactive-sun","✧"),add(el("div","grow"),el("h2","","Daily Practice"),para("Vocabulary · sentences · grammar",""))),
+    add(el("div","interactive-daily-progress"),el("strong","",Math.min(count,25)+" / 25 today"),el("small","",count>=25?"Daily goal reached!":"About 10 minutes")),
+    bar(Math.min(count,25),25),btn(count>=25?"Practice again":"Start daily practice",()=>startInteractive("daily"),"primary full"));
+  main.append(daily);
+  const modes=el("div","interactive-modes");
+  const sample=add(el("span","interactive-visual"),token("ashita","time"),token("gakkō","noun"),token("e","part"),token("ikimasu","verb"));
+  modes.append(interactiveTile("builder","▦","Tap the cards to build a Japanese sentence.",sample),
+    interactiveTile("cloze","?","Choose the word or grammar form that fits."),
+    interactiveTile("transform","↔","Change tense and positive / negative forms."),
+    interactiveTile("conversation","◌","Answer model questions in Japanese."));
+  main.append(modes);
+  if(interactiveBack==="lesson")main.append(btn("← Back to lesson",()=>nav("lesson"),"full"));
+}
+function interactiveBackBar(){
+  return add(el("div","study-material-back-bar"),btn("← Builder",()=>{interactiveSession=null;interactiveTransform=null;nav("interactive")},"study-material-back"));
+}
+function interactiveWordButton(t,onClick,cls){
+  const b=btn("",onClick,cls);b.append(studyToken(...[t[0],t[1],t[2]]));return b;
+}
+function interactiveRound(){
+  const s=interactiveSession,q=s.queue[s.index],c=s.current;
+  main.append(interactiveBackBar());
+  header(interactiveLabels[s.mode],s.mode==="daily"?"Your mixed practice round.":"Practice at your own pace.");
+  if(!q){
+    const empty=s.queue.length===0;
+    main.append(add(card(el("h2","",empty?"No suitable questions":"Round complete"),
+      para(empty?"Choose another lesson.":s.correct+" / "+s.answered+" correct"+(s.skipped?" · "+s.skipped+" skipped":"")),
+      btn(empty?"Choose lesson":"Practice again",()=>{if(empty){interactiveSession=null;render()}else startInteractive(s.mode)},"primary full"),
+      btn("Back to Builder",()=>{interactiveSession=null;render()},"full"))));
+    return;
+  }
+  const tracker=add(el("div","interactive-tracker"),row(el("strong","","Question "+(s.index+1)+" / "+s.queue.length),el("small","","Lesson "+titleId(q.lesson))),bar(s.index,s.queue.length),row(el("small","",interactiveLabels[q.kind]),el("small","",s.correct+" correct")));
+  main.append(tracker);
+  const box=card();box.classList.add("interactive-question");
+  function finish(correct){recordInteractive(correct);render()}
+  if(q.kind==="word"){
+    box.append(el("small","eyebrow","Recall the meaning"),add(el("div","interactive-word"),wordCard(q.word)));
+    if(c.revealed){
+      box.append(el("h2","",q.word.en));
+      if(c.result===null)box.append(actions(btn("○ Review",()=>finish(false),"interactive-review"),btn("✓ I know it",()=>finish(true),"interactive-know")));
+    }else box.append(btn("Reveal meaning",()=>{c.revealed=true;render()},"primary full"));
+  }else if(q.kind==="builder"||q.kind==="conversation"){
+    if(q.question)box.append(el("small","eyebrow","Question"),sentenceLine(q.question,null,false),englishReveal(q.question.en));
+    box.append(el("small","eyebrow",q.question?"Build the model response":"Say in Japanese"),el("h2","interactive-prompt",q.sentence.en));
+    const tray=el("div","interactive-tray");tray.setAttribute("aria-label","Your sentence");
+    for(const i of c.chosen)tray.append(interactiveWordButton(q.tokens[i],()=>{if(c.result!==null)return;c.chosen=c.chosen.filter(n=>n!==i);render()},"interactive-chip chosen-chip"));
+    if(!c.chosen.length)tray.append(para("Tap the cards below.","muted"));
+    box.append(tray);
+    if(c.result===null){
+      const bank=el("div","interactive-bank");bank.setAttribute("aria-label","Available cards");
+      for(const i of c.order.filter(i=>!c.chosen.includes(i)))bank.append(interactiveWordButton(q.tokens[i],()=>{c.chosen.push(i);render()},"interactive-chip"));
+      box.append(bank);
+      const check=btn("Check sentence",()=>finish(interactiveModelMatch(q,c.chosen)),"primary full");
+      check.disabled=c.chosen.length!==q.tokens.length;
+      const undo=btn("Undo",()=>{c.chosen.pop();render()}),clear=btn("Clear",()=>{c.chosen=[];render()});
+      undo.disabled=clear.disabled=!c.chosen.length;
+      box.append(actions(undo,clear),check,btn("Show model answer",()=>finish(false),"interactive-plain full"));
+    }
+  }else if(q.kind==="cloze"){
+    box.append(el("small","eyebrow","Complete the lesson sentence"),el("h2","interactive-prompt",q.sentence.en));
+    const line=el("div","cardline sentence-line interactive-cloze");
+    q.tokens.forEach((t,i)=>line.append(blankToken(t,i===q.missing&&c.result===null)));
+    box.append(line);
+    const choices=el("div","interactive-choice-grid");
+    c.options.forEach((t,i)=>{
+      const b=interactiveWordButton(t,()=>{c.selected=i;finish(blankNorm(t[2])===blankNorm(q.tokens[q.missing][2]))},"interactive-choice");
+      if(c.result!==null){b.disabled=true;if(blankNorm(t[2])===blankNorm(q.tokens[q.missing][2]))b.classList.add("good");else if(c.selected===i)b.classList.add("bad")}
+      choices.append(b);
+    });
+    box.append(choices);
+    if(c.result===null)box.append(btn("Show answer",()=>finish(false),"interactive-plain full"));
+  }
+  if(c.result!==null){
+    const feedback=add(el("div","interactive-feedback "+(c.result?"correct":"review")),el("strong","",c.result?"✓ Correct!":"○ Review this again"));
+    if(q.kind!=="word"){
+      if(!c.result&&(q.kind==="builder"||q.kind==="conversation"))feedback.append(para("This is the lesson's model order. Other Japanese word orders can also be valid.",""));
+      feedback.append(sentenceLine({...q.sentence,tokens:q.tokens},null,false));
+    }
+    box.append(feedback,btn("Next question →",()=>nextInteractive(),"primary full"));
+  }else box.append(btn("Skip question",()=>nextInteractive(true),"interactive-plain full"));
+  main.append(box);
+}
+function interactiveTransformPage(){
+  main.append(interactiveBackBar());header("Change the sentence","Explore how the complete sentence changes.");
+  const s=interactiveTransform,q=s.items[s.index];
+  if(!q){main.append(card(para("No transformation examples in this lesson."),btn("Back to Builder",()=>{interactiveTransform=null;render()},"full")));return}
+  const forms=[["Present +","Present positive"],["Present −","Present negative"],["Past +","Past positive"],["Past −","Past negative"]];
+  const controls=el("div","interactive-transform-buttons");
+  forms.forEach(([label,description],i)=>{const b=btn(label,()=>{s.form=i;render()},s.form===i?"selected":"");b.setAttribute("aria-label",description);b.setAttribute("aria-pressed",String(s.form===i));controls.append(b)});
+  const sentence=q.variants[s.form];
+  const example=add(el("div","interactive-transform-sentence"),sentenceLine(sentence,null,false),para(sentence.en,"interactive-prompt"));
+  const box=card(row(el("small","",String(s.index+1)+" / "+s.items.length),el("small","","Lesson "+titleId(q.lesson))),wordCard(q.word),controls,example);
+  box.classList.add("interactive-question");
+  box.append(actions(btn("← Previous",()=>{s.index=(s.index-1+s.items.length)%s.items.length;s.form=0;render()}),btn("Next example →",()=>{s.index=(s.index+1)%s.items.length;s.form=0;render()},"primary")));
+  main.append(box);
+}
+
+function settings(){header("Settings","Your device, your study data.");let p=progress(lessons);main.append(card(el("h3","","Study progress"),para(p.learned+" / "+p.words+" words · "+p.slearned+" / "+p.sentences+" sentences"),bar(p.learned,p.words),btn("Export progress",()=>{let blob=new Blob([JSON.stringify({format:"nihongo-progress-v1",known,studyResults,interactiveRecords,interactiveStats,reviewRecords},null,2)],{type:"application/json"});let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="Nihongo_Progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},"full")));let box=card(el("h3","","Lessons"),para("Import additional packs to add new lessons or replace existing lesson IDs. Your learned words and sentences stay marked.","muted"),btn("Import lesson pack",()=>fileInput.click(),"primary full"));main.append(box,card(el("h3","","Display"),btn(prefs.romaji?"Hide rōmaji":"Show rōmaji",()=>{prefs.romaji=!prefs.romaji;storePrefs();render()},"full")),card(el("h3","","Install on your phone"),para("iPhone: open in Safari, tap Share, then Add to Home Screen. Android: open in Chrome, tap the menu, then Install app or Add to Home screen."),para("Study packs and progress are stored locally in this browser or installed app. Import after installation if the browser and installed app use separate storage. Keep your downloaded pack as a backup. After the first successful download, the lesson library can open offline. PDFs are saved separately on this device when downloaded.","notice")),card(el("h3","","Offline PDFs"),para("Download the lesson PDFs once while connected to Wi-Fi. Study cards and exercises are already stored separately.","muted"),btn("Download all PDFs",downloadOfflinePdfs,"full"),para(offlinePdfStatus,"muted")),card(el("h3","","App updates"),para("Updates are checked automatically when you open or return to the app. Your study progress stays on this device.","muted"),btn("Check for updates",async()=>{lastUpdateCheck=0;await checkAppUpdate();if(!reloadPending){notice="Update check requested. New versions install automatically when available.";render()}},"full")),para("Nihongo Benkyo · v3.3.69","muted"))}
+function render(){main.replaceChildren();for(const b of document.querySelectorAll("nav button")){if(b.dataset.view===(["reader","lesson","notes","words","sentences","grammar"].includes(view)?"lessons":["practice","blanks"].includes(view)?"review":view))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}if(notice){let c=card(para(notice));if(!busy)c.append(btn("Dismiss",()=>{notice="";render()}));main.append(c)}if(view==="progress"||view==="home")progressPage();else if(view==="lessons")lessonLibrary();else if(view==="lesson")lessonPage();else if(view==="notes")notesPage();else if(view==="grammar")grammarPage();else if(view==="review")reviewPage();else if(view==="reader")reader();else if(view==="words"||view==="sentences")study(view);else if(view==="practice")practice();else if(view==="blanks")fillBlanks();else if(view==="interactive")interactivePage();else settings()}
+for(const b of document.querySelectorAll("nav button"))b.onclick=()=>b.dataset.view==="interactive"?openInteractive(interactiveScope):nav(b.dataset.view);$("#settings-top")?.addEventListener("click",()=>nav("settings"));
 $("#settings-top")?.before(sentenceSizeControl());
 // Honor the theme chosen for the original layout before layouts were merged.
 const originalTheme=load("nb.layoutThemes",null)?.[1];
@@ -1802,8 +2098,8 @@ window.addEventListener("resize",measureAppHeader);
 let offlinePdfStatus="";
 async function downloadOfflinePdfs(){if(!navigator.serviceWorker?.controller){offlinePdfStatus="Open the app once while connected, then try again.";render();return}if(offlinePdfStatus.startsWith("Downloading"))return;offlinePdfStatus="Downloading PDFs…";render();const channel=new MessageChannel();let timer=setTimeout(()=>{offlinePdfStatus="Download interrupted. Try again on Wi-Fi.";if(view==="settings")render();channel.port1.close()},240000);channel.port1.onmessage=({data})=>{if(data?.type!=="PDF_PROGRESS")return;offlinePdfStatus=data.done?`${data.saved} / ${data.total} PDFs available offline${data.saved===data.total?".":". Retry to download the rest."}`:`Downloading PDFs… ${data.saved} / ${data.total}`;if(view==="settings")render();if(data.done){clearTimeout(timer);channel.port1.close()}};navigator.serviceWorker.controller.postMessage({type:"CACHE_PDFS"},[channel.port2])}
 let updateRegistration=null, lastUpdateCheck=0, updateBusy=false, reloadPending=false, hadController=!!navigator.serviceWorker?.controller, updateTimer=null;
-function applyPendingUpdate(){if(!reloadPending||document.visibilityState==="hidden"||busy||view==="practice"||view==="reader"||view==="blanks"||view==="review")return;reloadPending=false;location.reload()}
-function offerUpdate(){reloadPending=true;if(document.visibilityState==="hidden")return;if(busy||view==="practice"||view==="reader"||view==="blanks"||view==="review"){let n=document.getElementById("update-notice");if(!n){n=el("div","update-notice");n.id="update-notice";n.setAttribute("role","status");n.append(el("span","","New version ready"),btn("Update now",()=>location.reload(),"primary"));document.body.append(n)}}else applyPendingUpdate()}
+function applyPendingUpdate(){if(!reloadPending||document.visibilityState==="hidden"||busy||view==="practice"||view==="reader"||view==="blanks"||view==="review"||view==="interactive")return;reloadPending=false;location.reload()}
+function offerUpdate(){reloadPending=true;if(document.visibilityState==="hidden")return;if(busy||view==="practice"||view==="reader"||view==="blanks"||view==="review"||view==="interactive"){let n=document.getElementById("update-notice");if(!n){n=el("div","update-notice");n.id="update-notice";n.setAttribute("role","status");n.append(el("span","","New version ready"),btn("Update now",()=>location.reload(),"primary"));document.body.append(n)}}else applyPendingUpdate()}
 async function checkAppUpdate(){if(updateBusy||!updateRegistration||!navigator.onLine||Date.now()-lastUpdateCheck<30000)return;lastUpdateCheck=Date.now();updateBusy=true;try{await updateRegistration.update();if(updateRegistration.waiting)updateRegistration.waiting.postMessage({type:"SKIP_WAITING"})}catch(e){}finally{updateBusy=false}}
 async function initUpdates(){if(!("serviceWorker" in navigator))return;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController)offerUpdate();hadController=true});try{updateRegistration=await navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"});await checkAppUpdate();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){applyPendingUpdate();checkAppUpdate()}});window.addEventListener("pageshow",checkAppUpdate);window.addEventListener("focus",checkAppUpdate);window.addEventListener("online",checkAppUpdate);updateTimer=setInterval(()=>{if(document.visibilityState==="visible")checkAppUpdate()},60000)}catch(e){}}
 
