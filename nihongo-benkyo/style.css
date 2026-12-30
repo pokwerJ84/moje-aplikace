@@ -486,13 +486,15 @@ html[data-theme=dark] .assessment-review[aria-pressed=true]{background:#542d2d;c
 .assessment-filter[aria-pressed=true]{font-weight:750;box-shadow:inset 0 0 0 1px var(--accent)}
 .study-answer{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
 .study-answer>summary{cursor:pointer;min-height:36px;padding-block:4px}
-/* Click only the colored verb or copula; the expanded forms sit below the complete sentence. */
+/* Click a colored verb, copula or adjective; the forms sit below the complete sentence. */
 .sentence-with-forms{min-width:0;max-width:100%}
 .sentence-verb-button{display:inline-flex;flex:0 0 auto;align-items:flex-start;min-width:0;min-height:0;max-width:100%;border:0;border-radius:4px;background:none;padding:0;vertical-align:top;text-align:left}
 .sentence-verb-button[aria-expanded=true]{outline:2px solid var(--accent);outline-offset:2px}
 .word-example .example-token-row > .sentence-verb-button{flex:0 0 auto;width:auto;max-width:none}
 .sentence-verb-panel{display:grid;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0;text-align:left}
 .sentence-verb-heading{font-size:14px;color:var(--muted)}
+.sentence-form-rows{min-width:0;display:grid;gap:6px}
+.sentence-adjective-register{margin:0}
 .sentence-verb-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:5px}
 .sentence-verb-row .token-pair{justify-self:start;align-items:flex-start}
 .sentence-verb-row .token-jp{text-align:left}
