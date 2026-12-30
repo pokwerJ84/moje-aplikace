@@ -1893,7 +1893,7 @@ function prepareInteractive(){
   const s=interactiveSession,q=s?.queue[s.index];if(!q)return;
   let order=q.tokens?shuffle(q.tokens.map((_,i)=>i)):[];
   if(order.length>1&&order.every((v,i)=>v===i))order.push(order.shift());
-  s.current={chosen:[],order,result:null,revealed:false,options:q.kind==="cloze"?interactiveClozeOptions(q,s.pool):[],selected:-1};
+  s.current={chosen:[],editHistory:[],builderActive:null,builderAnnouncement:"",order,result:null,revealed:false,options:q.kind==="cloze"?interactiveClozeOptions(q,s.pool):[],selected:-1};
 }
 function interactiveClozeOptions(q,pool){
   const target=q.tokens[q.missing],seen=new Set([blankNorm(target[2])]),wrong=[];
@@ -1989,6 +1989,171 @@ function interactiveBackBar(){
 function interactiveWordButton(t,onClick,cls){
   const b=btn("",onClick,cls);b.append(studyToken(...[t[0],t[1],t[2]]));return b;
 }
+// Word IDs are token positions, so duplicate-looking words remain independent.
+let builderTapBlockedUntil=0;
+function builderEdit(c,next,announcement=""){
+  if(c.result!==null||next.length===c.chosen.length&&next.every((n,i)=>n===c.chosen[i]))return false;
+  (c.editHistory??=[]).push([...c.chosen]);
+  if(c.editHistory.length>100)c.editHistory.shift();
+  c.chosen=next;c.builderActive=null;c.builderAnnouncement=announcement;
+  return true;
+}
+function builderPlace(c,id,slot){
+  const next=[...c.chosen],old=next.indexOf(id);
+  if(slot===null){
+    if(old<0)return false;
+    next.splice(old,1);return builderEdit(c,next,"Card returned to the word bank.");
+  }
+  const boundary=Math.max(0,Math.min(next.length,slot));
+  if(old>=0)next.splice(old,1);
+  next.splice(boundary-Number(old>=0&&old<boundary),0,id);
+  return builderEdit(c,next,old>=0?"Card moved.":"Card inserted.");
+}
+function builderUndo(c){
+  if(c.result!==null||!c.editHistory?.length)return false;
+  c.chosen=c.editHistory.pop();c.builderActive=null;c.builderAnnouncement="Last edit undone.";return true;
+}
+function builderTap(c,id,inTray,event){
+  if(c.result!==null||(event?.detail>0&&Date.now()<builderTapBlockedUntil))return;
+  const active=c.builderActive,old=c.chosen.indexOf(active);
+  if(inTray){
+    if(active===id)c.builderActive=null;
+    else if(old>=0){
+      const to=c.chosen.indexOf(id);
+      builderPlace(c,active,to+Number(old<to));
+    }else c.builderActive=id;
+  }else{
+    // Selecting a card first gives an exact insertion point, including at the beginning.
+    builderPlace(c,id,old>=0?old:c.chosen.length);
+  }
+  render();
+}
+function builderShift(c,step){
+  const id=c.builderActive,index=c.chosen.indexOf(id);
+  if(index<0||index+step<0||index+step>=c.chosen.length)return;
+  if(builderPlace(c,id,index+(step>0?2:-1)))c.builderActive=id;
+  render();
+}
+// Pick a boundary in DOM order, accounting for wrapped rows on narrow phones.
+function builderBoundary(rects,x,y){
+  if(!rects.length)return 0;
+  const rows=[];
+  for(const [index,r] of rects.entries()){
+    let row=rows[rows.length-1];
+    if(!row||r.top>=row.bottom-2){
+      row={top:r.top,bottom:r.bottom,cards:[]};rows.push(row);
+    }
+    row.top=Math.min(row.top,r.top);row.bottom=Math.max(row.bottom,r.bottom);
+    row.cards.push({index,left:r.left,right:r.right});
+  }
+  const distance=r=>y<r.top?r.top-y:y>r.bottom?y-r.bottom:0;
+  let row=rows[0];for(const r of rows)if(distance(r)<distance(row))row=r;
+  for(const r of row.cards)if(x<(r.left+r.right)/2)return r.index;
+  return row.cards[row.cards.length-1].index+1;
+}
+function builderDropTarget(tray,bank,x,y){
+  const inside=(rect)=>x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom;
+  if(inside(tray.getBoundingClientRect())){
+    const rects=Array.from(tray.querySelectorAll(".chosen-chip"),b=>b.getBoundingClientRect());
+    return {kind:"tray",slot:builderBoundary(rects,x,y)};
+  }
+  return inside(bank.getBoundingClientRect())?{kind:"bank"}:null;
+}
+function bindBuilderDrag(button,id,c,tray,bank){
+  let drag=null;
+  function clearIndicator(){
+    tray.classList.remove("builder-drop-target");bank.classList.remove("builder-drop-target");
+    for(const b of tray.querySelectorAll(".chosen-chip"))b.classList.remove("builder-drop-before","builder-drop-after");
+  }
+  function indicate(target){
+    clearIndicator();
+    if(target?.kind==="bank"){bank.classList.add("builder-drop-target");return}
+    if(target?.kind!=="tray")return;
+    tray.classList.add("builder-drop-target");
+    const chips=tray.querySelectorAll(".chosen-chip");
+    if(target.slot<chips.length)chips[target.slot].classList.add("builder-drop-before");
+    else if(chips.length)chips[chips.length-1].classList.add("builder-drop-after");
+  }
+  function cleanup(){
+    if(!drag)return;
+    const old=drag;drag=null;
+    old.ghost?.remove();button.classList.remove("builder-drag-source");
+    clearIndicator();
+    try{if(button.hasPointerCapture?.(old.pointer))button.releasePointerCapture(old.pointer)}catch{}
+  }
+  button.addEventListener("pointerdown",event=>{
+    if(drag||c.result!==null||event.isPrimary===false||(event.button!==undefined&&event.button!==0))return;
+    const rect=button.getBoundingClientRect();
+    drag={pointer:event.pointerId,startX:event.clientX,startY:event.clientY,offsetX:event.clientX-rect.left,offsetY:event.clientY-rect.top,width:rect.width||rect.right-rect.left,ghost:null};
+    try{button.setPointerCapture?.(event.pointerId)}catch{}
+  });
+  button.addEventListener("pointermove",event=>{
+    if(!drag||event.pointerId!==drag.pointer)return;
+    if(!drag.ghost){
+      if(Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)<8)return;
+      const ghost=button.cloneNode(true);
+      ghost.classList.remove("builder-selected");ghost.classList.add("builder-drag-ghost");
+      ghost.setAttribute("aria-hidden","true");ghost.tabIndex=-1;
+      ghost.style.width=drag.width+"px";document.body.append(ghost);drag.ghost=ghost;
+      button.classList.add("builder-drag-source");
+    }
+    event.preventDefault();
+    drag.ghost.style.transform="translate3d("+(event.clientX-drag.offsetX)+"px,"+(event.clientY-drag.offsetY)+"px,0)";
+    indicate(builderDropTarget(tray,bank,event.clientX,event.clientY));
+  });
+  button.addEventListener("pointerup",event=>{
+    if(!drag||event.pointerId!==drag.pointer)return;
+    const moved=Boolean(drag.ghost),target=moved?builderDropTarget(tray,bank,event.clientX,event.clientY):null;
+    cleanup();
+    if(!moved)return;
+    event.preventDefault();builderTapBlockedUntil=Date.now()+250;
+    if(target?.kind==="tray")builderPlace(c,id,target.slot);
+    else if(target?.kind==="bank")builderPlace(c,id,null);
+    render();
+  });
+  const cancel=event=>{if(drag&&event.pointerId===drag.pointer)cleanup()};
+  button.addEventListener("pointercancel",cancel);button.addEventListener("lostpointercapture",cancel);
+  button.addEventListener("contextmenu",event=>event.preventDefault());
+}
+function builderEditor(q,c){
+  const editor=el("div","builder-editor");
+  const tray=el("div","interactive-tray");tray.setAttribute("aria-label","Your sentence");
+  const bank=el("div","interactive-bank");bank.setAttribute("aria-label","Available cards");
+  if(c.result===null)editor.classList.add("builder-editable");
+  const make=(id,inTray)=>{
+    const b=interactiveWordButton(q.tokens[id],e=>builderTap(c,id,inTray,e),"interactive-chip"+(inTray?" chosen-chip":""));
+    b.dataset.builderId=String(id);
+    if(c.result===null){
+      b.setAttribute("aria-label",(q.tokens[id][2]||q.tokens[id][0])+(inTray?", select to move":", insert word"));
+      if(inTray)b.setAttribute("aria-pressed",String(c.builderActive===id));
+      if(c.builderActive===id)b.classList.add("builder-selected");
+      bindBuilderDrag(b,id,c,tray,bank);
+    }else b.disabled=true;
+    return b;
+  };
+  for(const id of c.chosen)tray.append(make(id,true));
+  if(!c.chosen.length)tray.append(para("Tap or drag the cards below.","muted"));
+  editor.append(tray);
+  if(c.result!==null)return editor;
+  const id=c.builderActive,index=c.chosen.indexOf(id);
+  if(index>=0){
+    const left=btn("←",()=>builderShift(c,-1),"builder-move-button"),right=btn("→",()=>builderShift(c,1),"builder-move-button");
+    left.disabled=index===0;right.disabled=index===c.chosen.length-1;
+    left.setAttribute("aria-label","Move selected card left");right.setAttribute("aria-label","Move selected card right");
+    const remove=btn("↩ Bank",()=>{builderPlace(c,id,null);render()},"builder-return-button");remove.setAttribute("aria-label","Return selected card to word bank");
+    editor.append(add(el("div","builder-edit-controls"),left,right,remove),para("Tap another placed card to move the selection there. Tap a word below to insert before it.","builder-edit-tip"));
+  }else if(c.chosen.length)editor.append(para("Drag to reorder, or tap a placed card to move it.","builder-edit-tip"));
+  for(const id of c.order.filter(i=>!c.chosen.includes(i)))bank.append(make(id,false));
+  // Leave the bank a drop target even when every word is in the sentence.
+  if(!bank.childElementCount)bank.append(para("Drag a card here to return it.","builder-empty-bank"));
+  editor.append(bank);
+  const status=el("span","builder-live",c.builderAnnouncement||"");status.setAttribute("role","status");editor.append(status);
+  const undo=btn("Undo",()=>{builderUndo(c);render()}),clear=btn("Clear",()=>{builderEdit(c,[],"Sentence cleared.");render()});
+  undo.disabled=!c.editHistory?.length;clear.disabled=!c.chosen.length;
+  editor.append(actions(undo,clear));
+  return editor;
+}
+
 function interactiveRound(){
   const s=interactiveSession,q=s.queue[s.index],c=s.current;
   main.append(interactiveBackBar());
@@ -2014,19 +2179,11 @@ function interactiveRound(){
   }else if(q.kind==="builder"||q.kind==="conversation"){
     if(q.question)box.append(el("small","eyebrow","Question"),sentenceLine(q.question,null,false),englishReveal(q.question.en));
     box.append(el("small","eyebrow",q.question?"Build the model response":"Say in Japanese"),el("h2","interactive-prompt",q.sentence.en));
-    const tray=el("div","interactive-tray");tray.setAttribute("aria-label","Your sentence");
-    for(const i of c.chosen)tray.append(interactiveWordButton(q.tokens[i],()=>{if(c.result!==null)return;c.chosen=c.chosen.filter(n=>n!==i);render()},"interactive-chip chosen-chip"));
-    if(!c.chosen.length)tray.append(para("Tap the cards below.","muted"));
-    box.append(tray);
+    box.append(builderEditor(q,c));
     if(c.result===null){
-      const bank=el("div","interactive-bank");bank.setAttribute("aria-label","Available cards");
-      for(const i of c.order.filter(i=>!c.chosen.includes(i)))bank.append(interactiveWordButton(q.tokens[i],()=>{c.chosen.push(i);render()},"interactive-chip"));
-      box.append(bank);
       const check=btn("Check sentence",()=>finish(interactiveModelMatch(q,c.chosen)),"primary full");
       check.disabled=c.chosen.length!==q.tokens.length;
-      const undo=btn("Undo",()=>{c.chosen.pop();render()}),clear=btn("Clear",()=>{c.chosen=[];render()});
-      undo.disabled=clear.disabled=!c.chosen.length;
-      box.append(actions(undo,clear),check,btn("Show model answer",()=>finish(false),"interactive-plain full"));
+      box.append(check,btn("Show model answer",()=>finish(false),"interactive-plain full"));
     }
   }else if(q.kind==="cloze"){
     box.append(el("small","eyebrow","Complete the lesson sentence"),el("h2","interactive-prompt",q.sentence.en));
@@ -2067,7 +2224,7 @@ function interactiveTransformPage(){
   main.append(box);
 }
 
-function settings(){header("Settings","Your device, your study data.");let p=progress(lessons);main.append(card(el("h3","","Study progress"),para(p.learned+" / "+p.words+" words · "+p.slearned+" / "+p.sentences+" sentences"),bar(p.learned,p.words),btn("Export progress",()=>{let blob=new Blob([JSON.stringify({format:"nihongo-progress-v1",known,studyResults,interactiveRecords,interactiveStats,reviewRecords},null,2)],{type:"application/json"});let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="Nihongo_Progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},"full")));let box=card(el("h3","","Lessons"),para("Import additional packs to add new lessons or replace existing lesson IDs. Your learned words and sentences stay marked.","muted"),btn("Import lesson pack",()=>fileInput.click(),"primary full"));main.append(box,card(el("h3","","Display"),btn(prefs.romaji?"Hide rōmaji":"Show rōmaji",()=>{prefs.romaji=!prefs.romaji;storePrefs();render()},"full")),card(el("h3","","Install on your phone"),para("iPhone: open in Safari, tap Share, then Add to Home Screen. Android: open in Chrome, tap the menu, then Install app or Add to Home screen."),para("Study packs and progress are stored locally in this browser or installed app. Import after installation if the browser and installed app use separate storage. Keep your downloaded pack as a backup. After the first successful download, the lesson library can open offline. PDFs are saved separately on this device when downloaded.","notice")),card(el("h3","","Offline PDFs"),para("Download the lesson PDFs once while connected to Wi-Fi. Study cards and exercises are already stored separately.","muted"),btn("Download all PDFs",downloadOfflinePdfs,"full"),para(offlinePdfStatus,"muted")),card(el("h3","","App updates"),para("Updates are checked automatically when you open or return to the app. Your study progress stays on this device.","muted"),btn("Check for updates",async()=>{lastUpdateCheck=0;await checkAppUpdate();if(!reloadPending){notice="Update check requested. New versions install automatically when available.";render()}},"full")),para("Nihongo Benkyo · v3.3.69","muted"))}
+function settings(){header("Settings","Your device, your study data.");let p=progress(lessons);main.append(card(el("h3","","Study progress"),para(p.learned+" / "+p.words+" words · "+p.slearned+" / "+p.sentences+" sentences"),bar(p.learned,p.words),btn("Export progress",()=>{let blob=new Blob([JSON.stringify({format:"nihongo-progress-v1",known,studyResults,interactiveRecords,interactiveStats,reviewRecords},null,2)],{type:"application/json"});let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="Nihongo_Progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},"full")));let box=card(el("h3","","Lessons"),para("Import additional packs to add new lessons or replace existing lesson IDs. Your learned words and sentences stay marked.","muted"),btn("Import lesson pack",()=>fileInput.click(),"primary full"));main.append(box,card(el("h3","","Display"),btn(prefs.romaji?"Hide rōmaji":"Show rōmaji",()=>{prefs.romaji=!prefs.romaji;storePrefs();render()},"full")),card(el("h3","","Install on your phone"),para("iPhone: open in Safari, tap Share, then Add to Home Screen. Android: open in Chrome, tap the menu, then Install app or Add to Home screen."),para("Study packs and progress are stored locally in this browser or installed app. Import after installation if the browser and installed app use separate storage. Keep your downloaded pack as a backup. After the first successful download, the lesson library can open offline. PDFs are saved separately on this device when downloaded.","notice")),card(el("h3","","Offline PDFs"),para("Download the lesson PDFs once while connected to Wi-Fi. Study cards and exercises are already stored separately.","muted"),btn("Download all PDFs",downloadOfflinePdfs,"full"),para(offlinePdfStatus,"muted")),card(el("h3","","App updates"),para("Updates are checked automatically when you open or return to the app. Your study progress stays on this device.","muted"),btn("Check for updates",async()=>{lastUpdateCheck=0;await checkAppUpdate();if(!reloadPending){notice="Update check requested. New versions install automatically when available.";render()}},"full")),para("Nihongo Benkyo · v3.3.70","muted"))}
 function render(){main.replaceChildren();for(const b of document.querySelectorAll("nav button")){if(b.dataset.view===(["reader","lesson","notes","words","sentences","grammar"].includes(view)?"lessons":["practice","blanks"].includes(view)?"review":view))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}if(notice){let c=card(para(notice));if(!busy)c.append(btn("Dismiss",()=>{notice="";render()}));main.append(c)}if(view==="progress"||view==="home")progressPage();else if(view==="lessons")lessonLibrary();else if(view==="lesson")lessonPage();else if(view==="notes")notesPage();else if(view==="grammar")grammarPage();else if(view==="review")reviewPage();else if(view==="reader")reader();else if(view==="words"||view==="sentences")study(view);else if(view==="practice")practice();else if(view==="blanks")fillBlanks();else if(view==="interactive")interactivePage();else settings()}
 for(const b of document.querySelectorAll("nav button"))b.onclick=()=>b.dataset.view==="interactive"?openInteractive(interactiveScope):nav(b.dataset.view);$("#settings-top")?.addEventListener("click",()=>nav("settings"));
 $("#settings-top")?.before(sentenceSizeControl());

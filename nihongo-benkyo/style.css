@@ -579,3 +579,23 @@ html[data-theme=dark] .interactive-review{color:#ffa2a2}
 .interactive-transform-sentence .interactive-prompt{font-size:17px}
 nav button{max-width:170px}
 @media(max-width:375px){nav button{font-size:10px;min-height:48px}.interactive-tile{grid-template-columns:39px minmax(0,1fr) 12px;padding:11px;gap:8px}.interactive-tile-icon{width:39px;height:39px}.interactive-question{padding:12px}.interactive-tray,.interactive-bank{gap:5px}.interactive-choice{padding:4px}}
+
+/* Reorder an assembled sentence without deleting the surrounding words. */
+.builder-editor{display:grid;gap:8px;min-width:0}
+.builder-editable .interactive-chip{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+.builder-editable .interactive-chip:active{cursor:grabbing}
+.builder-editable .interactive-chip.builder-selected{outline:2px solid var(--accent);outline-offset:2px;background:var(--soft);box-shadow:0 2px 0 var(--accent)}
+.builder-edit-controls{display:flex;gap:7px;justify-content:center}
+.builder-edit-controls button{min-height:44px;padding:5px 12px;min-width:46px;font-weight:700}
+.builder-move-button{font-size:20px;line-height:1}
+.builder-return-button{font-size:13px}
+.builder-edit-tip{font-size:12px;line-height:1.45;margin:0 2px;text-align:center;color:var(--muted)}
+.builder-empty-bank{font-size:12px;margin:0;color:var(--muted)}
+.builder-editable .interactive-bank{border:1px dashed transparent;border-radius:12px;min-height:54px}
+.builder-editable .interactive-bank.builder-drop-target{border-color:var(--accent);background:var(--soft)}
+.interactive-tray.builder-drop-target{border-color:var(--accent)}
+.builder-drag-source{opacity:.45}
+.builder-drop-before::before,.builder-drop-after::after{content:"";position:absolute;top:3px;bottom:3px;width:3px;border-radius:2px;background:var(--accent);z-index:2;pointer-events:none}
+.builder-drop-before::before{left:-6px}.builder-drop-after::after{right:-6px}
+.builder-drag-ghost{position:fixed;left:0;top:0;z-index:1000;pointer-events:none;opacity:.96;box-shadow:0 9px 24px #0004;will-change:transform;transition:none;cursor:grabbing}
+.builder-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
