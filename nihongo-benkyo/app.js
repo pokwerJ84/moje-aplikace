@@ -150,8 +150,55 @@ function sentenceAdjectiveForms(jp,ro,type){
   const rowLabels=["Present positive","Present negative","Past positive","Past negative"];
   return wordForms({jp,romaji:ro,type}).map((form,i)=>({...form,label:rowLabels[i]}));
 }
+// Word details are resolved only when tapped. Never guess a translation
+// from the whole sentence, or use a homophone with different spelling.
+function sentenceWordLookup(jp,ro){
+  const surface=exampleSpelling(jp),reading=blankNorm(ro||"");
+  let best=null,score=0;
+  for(const word of entries("words",lessons)){
+    const exact=[word.jp,word.polite].flatMap(x=>dictionaryHead(x).split(/[／/]/)).some(x=>exampleSpelling(x)===surface);
+    const kana=dictionaryHead(word.kana)===surface;
+    if(!exact&&!kana)continue;
+    const readingMatches=String(word.romaji||"").split(/[／/]/).some(x=>blankNorm(x)===reading);
+    if(!exact&&!readingMatches)continue;
+    const value=(exact?4:1)+(readingMatches?5:0);
+    if(value>score){score=value;best=word}
+  }
+  return best;
+}
+const sentenceWordNotes={
+  "どちら":{meaning:"which / where (polite)",note:"A polite way to ask which one, which direction, or where. In お国はどちらですか, it asks which country someone is from.",related:[["どこ","doko","where · neutral"],["どっち","docchi","which / which way · casual"]]},
+  "どこ":{meaning:"where",note:"A neutral question word for a location. Use dochira when asking more politely.",related:[["どちら","dochira","which / where · polite"]]},
+  "どっち":{meaning:"which / which way (casual)",note:"A casual version of dochira. Usually asks which of two options or which direction.",related:[["どちら","dochira","which / where · polite"]]},
+  "この":{meaning:"this (before a noun)",note:"Use kono directly before a noun, for example kono hon (this book)."},
+  "その":{meaning:"that (before a noun)",note:"Refers to something near the listener or something just mentioned."},
+  "あの":{meaning:"that over there (before a noun)",note:"Refers to something away from both speaker and listener."}
+};
+function drawSentenceWordDetail(panel,sentence,jp,type,ro){
+  const word=sentenceWordLookup(jp,ro),note=Object.hasOwn(sentenceWordNotes,jp)?sentenceWordNotes[jp]:null;
+  const particle=type==="part"?particleGuide.find(t=>t[0]===jp):null;
+  panel.append(add(el("div","sentence-word-title"),studyToken(jp,type,ro),el("small","muted",particle?"Particle":word?labels[word.type]||"Word":labels[type]||"Word")));
+  panel.append(para(note?.meaning||particle?.[2]||word?.en||"No separate meaning in the lesson vocabulary.","sentence-word-meaning"));
+  if(note?.note||particle?.[3]||word?.usage)panel.append(para(note?.note||particle?.[3]||word.usage,"muted sentence-word-note"));
+  const related=note?.related|| (word?.variantGroup?entries("words",lessons).filter(w=>w.variantGroup===word.variantGroup&&w.jp!==word.jp).map(w=>[w.jp,w.romaji,w.register||w.en]):[]);
+  if(related.length){
+    const list=el("div","sentence-word-related");list.append(el("small","muted","Related words"));
+    for(const [j,r,en] of related)list.append(add(el("div","sentence-word-related-row"),studyToken(j,type,r),el("span","",en)));
+    panel.append(list);
+  }
+  if(word){
+    panel.append(el("small","muted","Lesson "+titleId(word.lesson)));
+    // Other examples are intentionally read-only, avoiding recursive panels.
+    const current=sentenceText(sentence),examples=vocabularyExamples(word).filter(e=>sentenceText(e.sentence)!==current).slice(0,4);
+    if(examples.length){
+      let index=0;const display=el("div","sentence-word-example"),count=el("small","muted");
+      function show(){const e=examples[index];display.replaceChildren(sentenceLine(e.sentence,e.matches,false),englishReveal(e.sentence.en));count.textContent="Example "+(index+1)+" / "+examples.length}
+      show();panel.append(add(el("div","sentence-word-example-header"),count,examples.length>1?btn("Next example",()=>{index=(index+1)%examples.length;show()},"next-example"):null),display);
+    }
+  }
+}
 function closeSentenceVerbPanels(except=null){
-  for(const button of main.querySelectorAll(".sentence-verb-button[aria-expanded=true]")){
+  for(const button of main.querySelectorAll(".sentence-verb-button[aria-expanded=true],.sentence-word-button[aria-expanded=true]")){
     if(button!==except)button.setAttribute("aria-expanded","false");
   }
   for(const panel of main.querySelectorAll(".sentence-verb-panel:not([hidden])")){
@@ -170,14 +217,21 @@ function sentenceLine(sentence,highlight=null,interactive=true){
     if(highlight?.has(i))chip.classList.add("example-target");
     const adjectival=type==="adj"||type==="na";
     const forms=interactive?(adjectival?sentenceAdjectiveForms(jp,aligned?.[i],type):sentenceVerbForms(jp,aligned?.[i],type)):[];
-    if(!forms.length){line.append(chip);continue}
+    if(!interactive){line.append(chip);continue}
     const trigger=btn("",event=>{
       event.stopPropagation();
       const wasOpen=trigger.getAttribute("aria-expanded")==="true";
       closeSentenceVerbPanels();
       if(wasOpen)return;
       if(!panel){panel=el("div","sentence-verb-panel");wrapper.append(panel)}
-      panel.replaceChildren(el("strong","sentence-verb-heading",adjectival?"Adjective forms":"Verb forms"));
+      panel.replaceChildren(el("strong","sentence-verb-heading",forms.length?(adjectival?"Adjective forms":"Verb forms"):"Word details"));
+      panel._trigger=trigger;
+      if(!forms.length){
+        drawSentenceWordDetail(panel,sentence,jp,type,aligned?.[i]);
+        panel.hidden=false;
+        trigger.setAttribute("aria-expanded","true");
+        return;
+      }
       const rows=el("div","sentence-form-rows");
       if(adjectival){
         const control=el("div","adjective-register sentence-adjective-register");
@@ -202,9 +256,9 @@ function sentenceLine(sentence,highlight=null,interactive=true){
       panel._trigger=trigger;
       panel.hidden=false;
       trigger.setAttribute("aria-expanded","true");
-    },"sentence-verb-button"+(adjectival?" sentence-adjective-button":""));
+    },forms.length?"sentence-verb-button"+(adjectival?" sentence-adjective-button":""):"sentence-word-button");
     trigger.setAttribute("aria-expanded","false");
-    trigger.setAttribute("aria-label","Show forms of "+(aligned?.[i]||jp));
+    trigger.setAttribute("aria-label",(forms.length?"Show forms of ":"Show word details for ")+(aligned?.[i]||jp));
     trigger.append(chip);
     line.append(trigger);
   }
@@ -2588,7 +2642,7 @@ function chooseProgressBackup(){
   input.addEventListener("cancel",()=>input.remove());input.click();
 }
 
-function settings(){header("Settings","Your device, your study data.");let p=progress(lessons);main.append(card(el("h3","","Study progress"),para(p.learned+" / "+p.words+" words · "+p.slearned+" / "+p.sentences+" sentences"),bar(p.learned,p.words),btn("Export progress",()=>{let blob=new Blob([JSON.stringify({format:"nihongo-progress-v1",known,studyResults,interactiveRecords,interactiveStats,reviewRecords,examResults},null,2)],{type:"application/json"});let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="Nihongo_Progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},"full"),btn("Import progress backup",chooseProgressBackup,"full"),para("Merge a previous backup without removing existing progress.","muted")));let box=card(el("h3","","Lessons"),para("Import additional packs to add new lessons or replace existing lesson IDs. Your learned words and sentences stay marked.","muted"),btn("Import lesson pack",()=>fileInput.click(),"primary full"));main.append(box,card(el("h3","","Display"),btn(prefs.romaji?"Hide rōmaji":"Show rōmaji",()=>{prefs.romaji=!prefs.romaji;storePrefs();render()},"full")),card(el("h3","","Install on your phone"),para("iPhone: open in Safari, tap Share, then Add to Home Screen. Android: open in Chrome, tap the menu, then Install app or Add to Home screen."),para("Study packs and progress are stored locally in this browser or installed app. Import after installation if the browser and installed app use separate storage. Keep your downloaded pack as a backup. After the first successful download, the lesson library can open offline. PDFs are saved separately on this device when downloaded.","notice")),card(el("h3","","Offline PDFs"),para("Download the lesson PDFs once while connected to Wi-Fi. Study cards and exercises are already stored separately.","muted"),btn("Download all PDFs",downloadOfflinePdfs,"full"),para(offlinePdfStatus,"muted")),card(el("h3","","App updates"),para("Updates are checked automatically when you open or return to the app. Your study progress stays on this device.","muted"),btn("Check for updates",async()=>{lastUpdateCheck=0;await checkAppUpdate();if(!reloadPending){notice="Update check requested. New versions install automatically when available.";render()}},"full")),para("Nihongo Benkyo · v3.5.0","muted"))}
+function settings(){header("Settings","Your device, your study data.");let p=progress(lessons);main.append(card(el("h3","","Study progress"),para(p.learned+" / "+p.words+" words · "+p.slearned+" / "+p.sentences+" sentences"),bar(p.learned,p.words),btn("Export progress",()=>{let blob=new Blob([JSON.stringify({format:"nihongo-progress-v1",known,studyResults,interactiveRecords,interactiveStats,reviewRecords,examResults},null,2)],{type:"application/json"});let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="Nihongo_Progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},"full"),btn("Import progress backup",chooseProgressBackup,"full"),para("Merge a previous backup without removing existing progress.","muted")));let box=card(el("h3","","Lessons"),para("Import additional packs to add new lessons or replace existing lesson IDs. Your learned words and sentences stay marked.","muted"),btn("Import lesson pack",()=>fileInput.click(),"primary full"));main.append(box,card(el("h3","","Display"),btn(prefs.romaji?"Hide rōmaji":"Show rōmaji",()=>{prefs.romaji=!prefs.romaji;storePrefs();render()},"full")),card(el("h3","","Install on your phone"),para("iPhone: open in Safari, tap Share, then Add to Home Screen. Android: open in Chrome, tap the menu, then Install app or Add to Home screen."),para("Study packs and progress are stored locally in this browser or installed app. Import after installation if the browser and installed app use separate storage. Keep your downloaded pack as a backup. After the first successful download, the lesson library can open offline. PDFs are saved separately on this device when downloaded.","notice")),card(el("h3","","Offline PDFs"),para("Download the lesson PDFs once while connected to Wi-Fi. Study cards and exercises are already stored separately.","muted"),btn("Download all PDFs",downloadOfflinePdfs,"full"),para(offlinePdfStatus,"muted")),card(el("h3","","App updates"),para("Updates are checked automatically when you open or return to the app. Your study progress stays on this device.","muted"),btn("Check for updates",async()=>{lastUpdateCheck=0;await checkAppUpdate();if(!reloadPending){notice="Update check requested. New versions install automatically when available.";render()}},"full")),para("Nihongo Benkyo · v3.5.1","muted"))}
 function render(){main.replaceChildren();for(const b of document.querySelectorAll("nav button")){if(b.dataset.view===(["reader","lesson","notes","words","sentences","grammar"].includes(view)?"lessons":["practice","blanks"].includes(view)?"review":view))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}if(notice){let c=card(para(notice));if(!busy)c.append(btn("Dismiss",()=>{notice="";render()}));main.append(c)}if(view==="progress"||view==="home")progressPage();else if(view==="lessons")lessonLibrary();else if(view==="lesson")lessonPage();else if(view==="notes")notesPage();else if(view==="grammar")grammarPage();else if(view==="review")reviewPage();else if(view==="reader")reader();else if(view==="words"||view==="sentences")study(view);else if(view==="practice")practice();else if(view==="blanks")fillBlanks();else if(view==="interactive")interactivePage();else settings()}
 for(const b of document.querySelectorAll("nav button"))b.onclick=()=>b.dataset.view==="interactive"?openInteractive(interactiveScope):nav(b.dataset.view);$("#settings-top")?.addEventListener("click",()=>nav("settings"));
 $("#settings-top")?.before(sentenceSizeControl());
