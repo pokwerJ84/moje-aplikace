@@ -1,5 +1,5 @@
-// Nihongo Benkyo 3.5.3: atomic shell updates, cache-first study, on-demand PDFs.
-const CACHE='nihongo-benkyo-v106';
+// Nihongo Benkyo 3.5.4: atomic shell updates, cache-first study, on-demand PDFs.
+const CACHE='nihongo-benkyo-v107';
 const PDF_CACHE='nihongo-benkyo-pdfs-v93';
 const SCOPE=new URL(self.registration.scope);
 const url=path=>new URL(path,SCOPE).href;
