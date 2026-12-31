@@ -1,6 +1,6 @@
-// Nihongo Benkyo 3.5.6: atomic shell updates, cache-first study, on-demand PDFs.
-const CACHE='nihongo-benkyo-v109';
-const VERSION='3.5.6';
+// Nihongo Benkyo 3.5.7: atomic shell updates, cache-first study, on-demand PDFs.
+const CACHE='nihongo-benkyo-v110';
+const VERSION='3.5.7';
 const PDF_CACHE='nihongo-benkyo-pdfs-v93';
 const SCOPE=new URL(self.registration.scope);
 const url=path=>new URL(path,SCOPE).href;
@@ -38,7 +38,7 @@ async function fetchComplete(path,timeout=40000,build=false){
 // optional: if a byte differs or crypto is unavailable, fetch it normally.
 const ASSET_HASHES={
   './index.html':'a5cfaed32c89618188a642276cfa496d9f5235d9',
-  './style.css':'88388c59803d1f0fa87538e21b2f3d8536575346',
+  './style.css':'e52f036e510d10fd901bc2a52da07b7bf765ad26',
   './lessons.json':'b3ca42362f7940e694c5c7283ce596d71f7a0389',
   './manifest.webmanifest':'e36a22209a4094d82de05437aadcdf7e188cbd62',
   './icon-512.png':'87193a931f60a658dfe2c84f3985eb0bd5ef8194',

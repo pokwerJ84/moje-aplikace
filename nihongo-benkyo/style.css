@@ -688,3 +688,34 @@ html[data-theme=dark] .bar i{background:linear-gradient(90deg,#cd8c57,#f1cf90)}
 .card{box-shadow:0 3px 15px #54243f0b}
 html[data-theme=dark] .card{box-shadow:none}
 .menu-chevron{color:var(--accent)}
+
+/* Compact, centered answer tiles in interactive exercises only. */
+.interactive-question-cloze > :is(.eyebrow,.interactive-prompt){text-align:center}
+.interactive-question .interactive-cloze{justify-content:center;align-items:flex-start;gap:6px;margin:5px 0 9px}
+.interactive-cloze .token-pair{align-items:center;justify-content:flex-start}
+.interactive-cloze .token-pair > .token{min-height:32px;display:inline-flex;align-items:center;justify-content:center;text-align:center;min-width:0}
+.interactive-cloze .token-pair > .token.end{min-width:44px;padding:4px 15px 4px 6px}
+.interactive-cloze .token.end::before{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%)}
+.interactive-cloze .token-pair > .blank-shape{min-width:44px;min-height:32px;line-height:1.2;padding:4px 6px;text-align:center}
+.interactive-cloze .token-pair > .blank-shape.end{padding-right:15px}
+html[data-sentence-size="small"] .interactive-question .interactive-cloze{gap:4px}
+html[data-sentence-size="small"] .interactive-cloze .token-pair > .token{min-height:23px;font-size:11px;line-height:1.2}
+html[data-sentence-size="small"] .interactive-cloze .token-pair > .blank-shape{min-width:38px;min-height:23px}
+.interactive-question .interactive-choice-grid{gap:8px;grid-auto-rows:1fr;align-items:stretch}
+.interactive-question .interactive-choice{min-height:66px;padding:7px 5px;display:grid;place-items:center;min-width:0}
+.interactive-choice .token-pair{display:flex;width:100%;min-width:0;max-width:100%;gap:4px;align-items:center;justify-content:center}
+.interactive-choice .token-pair > .token,.interactive-choice > .token{
+  display:inline-flex;align-items:center;justify-content:center;width:fit-content;min-width:0;max-width:100%;
+  min-height:29px;padding:5px 7px;font-size:clamp(12px,3.5vw,15px);line-height:1.2;
+  white-space:normal;overflow-wrap:anywhere;word-break:normal;text-align:center;
+}
+.interactive-choice .token-pair > :is(.token.verb,.token.suruverb,.token.adj,.token.end),
+.interactive-choice > :is(.token.verb,.token.suruverb,.token.adj,.token.end){padding-inline-end:19px;min-width:0}
+.interactive-choice .token.end::before{clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%)}
+.interactive-choice .token-jp{max-width:100%;font-size:11px;line-height:1.25;text-align:center}
+.interactive-choice.choice-long .token-pair > .token,.interactive-choice.choice-long > .token{font-size:12px}
+html[data-sentence-size="small"] .interactive-choice .token-pair > .token,
+html[data-sentence-size="small"] .interactive-choice > .token{font-size:clamp(11px,3.15vw,13px);min-height:26px}
+html[data-sentence-size="small"] .interactive-choice.choice-long .token-pair > .token,
+html[data-sentence-size="small"] .interactive-choice.choice-long > .token{font-size:11px}
+html[data-sentence-size="small"] .interactive-choice .token-jp{font-size:10px}

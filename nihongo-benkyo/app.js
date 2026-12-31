@@ -1487,7 +1487,7 @@ function prepareBlank(){
   }
   blankOptions=shuffle([q.t,...wrong]);
 }
-function blankToken(t,hidden){if(!hidden){const shape=studyToken(t[0],t[1],t[2]);return shape}const shape=token(t[0],t[1]);shape.replaceChildren(document.createTextNode("＿＿＿"));shape.classList.add("blank-shape");return add(el("span","token-pair"),shape,el("span","token-jp","?"))}
+function blankToken(t,hidden){if(!hidden){const shape=studyToken(t[0],t[1],t[2]);return shape}const shape=token(t[0],t[1]);shape.replaceChildren(document.createTextNode("…"));shape.classList.add("blank-shape");shape.setAttribute("aria-label","Missing word");return add(el("span","token-pair"),shape,el("span","token-jp","?"))}
 function checkBlank(value){if(blankResult!==null||!value.trim())return;const q=blankDeck[blankIndex];blankResult=blankNorm(value)===blankNorm(q.t[2]);blankAttempts++;if(blankResult)blankScore++;save("nb.blankStats",{attempts:(load("nb.blankStats",{}).attempts||0)+1,correct:(load("nb.blankStats",{}).correct||0)+(blankResult?1:0)});render()}
 function fillBlanks(){header("Fill in the blanks","Complete the colored sentence with the missing word.");let sel=el("select","full");sel.setAttribute("aria-label","Lessons for fill in the blanks");for(const [v,t] of [["all","All lessons"],...lessons.flatMap(l=>[["only:"+l.id,"Lesson "+titleId(l.id)+" only · "+l.title],["through:"+l.id,"Lessons 01–"+titleId(l.id)+" · cumulative"]])]){let o=el("option","",t);o.value=v;sel.append(o)}sel.value=blankScope;sel.onchange=()=>{blankScope=sel.value;save("nb.blankScope",blankScope);resetBlanks();render()};main.append(sel,actions(...[["choice","Word bank"],["type","Type romaji"]].map(([v,t])=>btn(t,()=>{blankMode=v;save("nb.blankMode",v);render()},blankMode===v?"selected":""))));if(!blankDeck.length){main.append(card(para("No sentences are available for this selection."),btn("Start again",()=>{resetBlanks();render()})));return}if(blankIndex>=blankDeck.length){main.append(card(el("h2","","Session complete"),para(blankScore+" / "+blankAttempts+" correct"),btn("New round",()=>{resetBlanks();render()},"primary full")));return}const q=blankDeck[blankIndex];main.append(card(row(el("small","","Question "+(blankIndex+1)+" / "+blankDeck.length),el("small","","Lesson "+titleId(q.lesson))),bar(blankIndex,blankDeck.length),para(blankScore+" correct / "+blankAttempts+" answered","muted")));let line=el("div","cardline blank-line sentence-line");q.s.tokens.forEach((t,i)=>line.append(blankToken(t,i===q.i&&blankResult===null)));let question=card(el("small","","Complete the sentence"),line,para(q.s.en,"blank-english sentence-text"));if(blankResult===null){if(blankMode==="choice"){let bank=el("div","blank-bank");for(const t of blankOptions){let b=btn("",()=>checkBlank(t[2]),"blank-option");b.append(token(t[2],t[1]));bank.append(b)}question.append(el("small","","Choose a word"),bank)}else{let form=el("form","stack"),inp=el("input","blank-input");inp.placeholder="Type missing romaji";inp.autocomplete="off";inp.autocapitalize="none";inp.spellcheck=false;inp.required=true;let submit=el("button","primary full","Check answer");submit.type="submit";form.append(inp,submit);form.onsubmit=e=>{e.preventDefault();checkBlank(inp.value)};question.append(form)}}else{question.append(para(blankResult?"Correct!":"Not quite. Correct answer: "+q.t[2],blankResult?"blank-correct":"blank-wrong"),btn("Next question",()=>{blankIndex++;prepareBlank();render()},"primary full"))}main.append(question,btn("Skip question",()=>{blankIndex++;prepareBlank();render()},"full"),para("Words and answer choices come only from the selected lessons. The English translation stays visible.","muted"))}
 
@@ -2371,7 +2371,7 @@ function interactiveBackBar(){
   return add(el("div","study-material-back-bar"),btn("← Builder",()=>{interactiveSession=null;interactiveTransform=null;nav("interactive")},"study-material-back"));
 }
 function interactiveWordButton(t,onClick,cls){
-  const b=btn("",onClick,cls);b.append(studyToken(...[t[0],t[1],t[2]]));return b;
+  const b=btn("",onClick,cls);b.append(studyToken(...[t[0],t[1],t[2]]));if(cls==="interactive-choice"&&String(t[2]||t[1]).length>15)b.classList.add("choice-long");return b;
 }
 // Word IDs are token positions, so duplicate-looking words remain independent.
 let builderTapBlockedUntil=0;
@@ -2553,7 +2553,7 @@ function interactiveRound(){
   }
   const tracker=add(el("div","interactive-tracker"),row(el("strong","","Question "+(s.index+1)+" / "+s.queue.length),el("small","","Lesson "+titleId(q.lesson))),bar(s.index,s.queue.length),row(el("small","",interactiveLabels[q.kind]),el("small","",s.correct+" correct")));
   main.append(tracker);
-  const box=card();box.classList.add("interactive-question");
+  const box=card();box.classList.add("interactive-question","interactive-question-"+q.kind);
   function finish(correct){recordInteractive(correct);render()}
   if(q.kind==="word"){
     box.append(el("small","eyebrow","Recall the meaning"),add(el("div","interactive-word"),wordCard(q.word)));
@@ -2608,7 +2608,7 @@ function interactiveTransformPage(){
   const sentence=q.variants[s.form];
   const example=add(el("div","interactive-transform-sentence"),sentenceLine(sentence,null,false),para(sentence.en,"interactive-prompt"));
   const box=card(row(el("small","",String(s.index+1)+" / "+s.items.length),el("small","","Lesson "+titleId(q.lesson))),wordCard(q.word),controls,example);
-  box.classList.add("interactive-question");
+  box.classList.add("interactive-question","interactive-question-"+q.kind);
   box.append(actions(btn("← Previous",()=>{s.index=(s.index-1+s.items.length)%s.items.length;s.form=0;render()}),btn("Next example →",()=>{s.index=(s.index+1)%s.items.length;s.form=0;render()},"primary")));
   main.append(box);
 }
@@ -2702,7 +2702,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState!==
 // Check installed PWA updates on launch, resume, reconnect and periodically.
 let offlinePdfStatus="";
 async function downloadOfflinePdfs(){if(!navigator.serviceWorker?.controller){offlinePdfStatus="Open the app once while connected, then try again.";render();return}if(offlinePdfStatus.startsWith("Downloading"))return;offlinePdfStatus="Downloading PDFs…";render();const channel=new MessageChannel();let timer=setTimeout(()=>{offlinePdfStatus="Download interrupted. Try again on Wi-Fi.";if(view==="settings")render();channel.port1.close()},240000);channel.port1.onmessage=({data})=>{if(data?.type!=="PDF_PROGRESS")return;offlinePdfStatus=data.done?`${data.saved} / ${data.total} PDFs available offline${data.saved===data.total?".":". Retry to download the rest."}`:`Downloading PDFs… ${data.saved} / ${data.total}`;if(view==="settings")render();if(data.done){clearTimeout(timer);channel.port1.close()}};navigator.serviceWorker.controller.postMessage({type:"CACHE_PDFS"},[channel.port2])}
-const APP_VERSION="3.5.6";
+const APP_VERSION="3.5.7";
 let updateRegistration=null, lastUpdateCheck=0, updateBusy=false, reloadPending=false, hadController=!!navigator.serviceWorker?.controller, updateTimer=null;
 let updateStatus="Automatic checks are enabled.",updateRecovery=false,observedWorker=null,updateRetryTimer=null,updateInitializing=false,updateListenerAdded=false;
 function setUpdateStatus(message,recovery=false){
