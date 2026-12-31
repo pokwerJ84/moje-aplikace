@@ -1,0 +1,23 @@
+/sw.js
+  Cache-Control: no-store, no-cache, must-revalidate
+/version.json
+  Cache-Control: no-store, no-cache, must-revalidate
+/update.html
+  Cache-Control: no-store, no-cache, must-revalidate
+/
+  Cache-Control: no-cache, must-revalidate
+/index.html
+  Cache-Control: no-cache, must-revalidate
+/app.js
+  Cache-Control: no-cache, must-revalidate
+/style.css
+  Cache-Control: no-cache, must-revalidate
+
+/manifest.webmanifest
+  Cache-Control: no-cache, must-revalidate
+/apple-touch-icon.png
+  Cache-Control: no-cache, must-revalidate
+/benkyo-icon-180.png
+  Cache-Control: no-cache, must-revalidate
+/icon-512.png
+  Cache-Control: no-cache, must-revalidate
