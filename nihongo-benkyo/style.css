@@ -647,15 +647,15 @@ nav button{max-width:170px}
 .sentence-word-example{min-width:0;overflow-wrap:anywhere}
 .sentence-word-example .sentence-line{flex-wrap:wrap;overflow:visible}
 
-/* Stable mobile app shell: only the lesson content scrolls.
-   The navigation keeps its full button height even during iOS rubber-band scrolling. */
-:root{--nb-nav-height:64px}
-html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
-body{position:fixed;inset:0;height:100%;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+/* Size the shell to Safari's visual viewport. Only main may scroll.
+   The reserved navigation row is never flex-shrunk or covered by main. */
+:root{--nb-nav-height:64px;--nb-nav-safe:env(safe-area-inset-bottom,0px);--nb-nav-total:calc(var(--nb-nav-height) + var(--nb-nav-safe))}
+html{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{width:100%;overflow:hidden;overscroll-behavior:none;position:fixed;top:var(--nb-viewport-top,0px);left:0;right:0;bottom:auto;height:100%;height:100dvh;height:var(--nb-viewport-height,100dvh);display:grid;grid-template-rows:auto minmax(0,1fr) var(--nb-nav-total)}
 body > header{position:relative;top:auto;min-width:0}
-body > main{width:100%;min-width:0;min-height:0;margin:0 auto;padding-bottom:18px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:none;-webkit-overflow-scrolling:touch;scroll-behavior:auto}
-body > nav{position:relative;inset:auto;flex-shrink:0;align-items:center;min-height:calc(var(--nb-nav-height) + env(safe-area-inset-bottom));height:calc(var(--nb-nav-height) + env(safe-area-inset-bottom));padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom))}
-body > nav button{height:53px;min-height:53px;flex-shrink:0;font-size:11px;line-height:1.2;padding:3px 1px}
-body > nav button span{font-size:22px;line-height:1.2;margin:1px 0 3px}
+body > main{width:100%;min-width:0;min-height:0;margin:0 auto;padding-bottom:18px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-behavior:auto}
+body > nav{position:relative;inset:auto;z-index:5;display:grid;grid-template-columns:repeat(4,minmax(0,170px));justify-content:center;align-content:start;align-items:start;min-height:var(--nb-nav-total);height:var(--nb-nav-total);max-height:var(--nb-nav-total);padding-top:5px;padding-bottom:var(--nb-nav-safe);overflow:hidden}
+body > nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:53px;min-height:53px;max-height:53px;font-size:11px;line-height:1.2;padding:3px 1px;white-space:nowrap}
+body > nav button span{display:block;font-size:22px;line-height:1.2;margin:1px 0 3px;flex:none}
 body > main .study-material-back-bar,body > main .reader-toolbar{top:0}
-.update-notice{bottom:calc(var(--nb-nav-height) + env(safe-area-inset-bottom) + 8px)}
+.update-notice{bottom:calc(var(--nb-nav-total) + 8px)}
