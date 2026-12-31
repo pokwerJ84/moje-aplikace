@@ -1,5 +1,5 @@
-// Benkyo Pro 1.0.0: atomic shell updates, cache-first study, on-demand PDFs.
-const CACHE='benkyo-pro-v1';
+// Benkyo Pro Journey 2.0.0: atomic shell updates, cache-first study, on-demand PDFs.
+const CACHE='benkyo-pro-v2';
 const PDF_CACHE='benkyo-pro-pdfs-v1';
 const SCOPE=new URL(self.registration.scope);
 const url=path=>new URL(path,SCOPE).href;

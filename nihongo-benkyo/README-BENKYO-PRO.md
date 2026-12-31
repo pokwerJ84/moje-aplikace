@@ -1,32 +1,21 @@
-# Benkyo Pro
+# Benkyo Pro · Journey 2.0
 
-A mobile-first Japanese study app, redesigned from Nihongo Benkyo. This branch is the source of the separate Pro edition. The private Cloudflare deployment can serve it under /pro/ alongside the unchanged original edition.
+A new mobile-first Japanese study experience using the unchanged Nihongo Benkyo 20-lesson curriculum. The private hosted copy lives at /pro/ and is independent of the original root app.
 
-## Study
-- Start a guided 12-question study round from any of the 20 lessons: Words, Understand, Practice, Build.
-- Jump directly into any stage, browse the full vocabulary, grammar and sentences, or open the original lesson materials.
-- Use the Builder for daily practice, tap/drag sentence ordering, blanks, conjugation and conversations.
-- Review difficult items and inspect weekly practice and mastery.
+- Journey: 80 study steps (four per lesson), daily XP goal, active-day streak, individual completion.
+- Immediate feedback in five- or eight-question rounds: meaning, reverse vocabulary, missing word and movable sentence tiles.
+- Practice: focused rounds and a mistake deck; failed questions are retained for review.
+- Library: all lesson vocabulary including related forms, example sentences, grammar, exercises, original PDFs and English reveal.
+- Progress: XP, activity history, known words and per-lesson completion. Prior Pro known vocabulary and compatible review history migrate on first launch. New stage completion is independent; it is not fabricated from older rounds.
+- Settings: rōmaji, daily goal, progress import/export, optional PDF downloads and automatic updates.
+- Offline: atomic service-worker update, separate app cache and storage namespace. Original app data and files are not modified.
 
-All application resources and curriculum are local-first. After the first successful load on HTTPS (or localhost), the service worker caches the app and lesson pack; the PDFs can be downloaded separately. Progress is stored locally, and Settings supports exporting and merging progress JSON files from either edition. Pro has its own local storage namespace, lesson database, service-worker cache and app scope, so the original edition stays untouched even when served on the same origin. To transfer study progress, export it from the original edition and import it in Pro.
-
-## Local use
-From the repository root, serve the app with a local HTTP server:
-
+## Run
+From the repository root:
 ```sh
 python3 -m http.server 8080 --directory nihongo-benkyo
-```
-
-Open http://localhost:8080 in a browser. A hosted copy should remain behind appropriate access protection if the materials are intended for private use.
-
-## Tests
-From the repository root:
-
-```sh
 node --check nihongo-benkyo/app.js
-node nihongo-benkyo/tests/test-app.cjs
+node nihongo-benkyo/tests/test-journey.cjs
 node nihongo-benkyo/tests/test-offline.cjs
-node nihongo-benkyo/tests/test-sticky.cjs
 ```
-
-The application tests use the real lesson pack with a simulated DOM; offline tests use a simulated service worker cache and network. They do not replace testing physical devices.
+Tests use real curriculum with simulated DOM, browser storage, and service-worker network/cache. Physical device rendering needs separate verification.
