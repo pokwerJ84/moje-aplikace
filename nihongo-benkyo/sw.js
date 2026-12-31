@@ -1,10 +1,10 @@
-// Nihongo Benkyo 3.5.5: atomic shell updates, cache-first study, on-demand PDFs.
-const CACHE='nihongo-benkyo-v108';
-const VERSION='3.5.5';
+// Nihongo Benkyo 3.5.6: atomic shell updates, cache-first study, on-demand PDFs.
+const CACHE='nihongo-benkyo-v109';
+const VERSION='3.5.6';
 const PDF_CACHE='nihongo-benkyo-pdfs-v93';
 const SCOPE=new URL(self.registration.scope);
 const url=path=>new URL(path,SCOPE).href;
-const CORE=['./','./index.html','./app.js','./style.css','./manifest.webmanifest','./icon.svg','./apple-touch-icon.png','./lessons.json'];
+const CORE=['./','./index.html','./app.js','./style.css','./manifest.webmanifest','./icon-512.png','./benkyo-icon-180.png','./lessons.json'];
 const CORE_URLS=new Set(CORE.map(url));
 const PDFS=Array.from({length:20},(_,i)=>url('PDF/Japanese_Lesson_'+String(i+1).padStart(2,'0')+'_Color_Cards.pdf'));
 const PDF_URLS=new Set(PDFS);
@@ -37,12 +37,12 @@ async function fetchComplete(path,timeout=40000,build=false){
 // Known Git blob hashes identify unchanged resources exactly. Cache reuse is
 // optional: if a byte differs or crypto is unavailable, fetch it normally.
 const ASSET_HASHES={
-  './index.html':'7bfc1ad76dbe05e71cf87f602615728a0828f9cc',
-  './style.css':'ea3c9122f0fb1a46180b898b5291408c2b4dceb8',
+  './index.html':'a5cfaed32c89618188a642276cfa496d9f5235d9',
+  './style.css':'88388c59803d1f0fa87538e21b2f3d8536575346',
   './lessons.json':'b3ca42362f7940e694c5c7283ce596d71f7a0389',
-  './manifest.webmanifest':'82cca4325cd4ae98242cbd9732b692f0bab9c1b2',
-  './icon.svg':'81c60c5cf5d55c3b3908311beb940b23725d2b03',
-  './apple-touch-icon.png':'1410c3d3359c6745b5ff000c1f8cba42f8cd1a2b'
+  './manifest.webmanifest':'e36a22209a4094d82de05437aadcdf7e188cbd62',
+  './icon-512.png':'87193a931f60a658dfe2c84f3985eb0bd5ef8194',
+  './benkyo-icon-180.png':'247f3013162809d1898836883a6ffdbb72ba953d'
 };
 async function blobHash(response){
   const bytes=new Uint8Array(await response.arrayBuffer());
@@ -150,7 +150,7 @@ self.addEventListener('fetch',event=>{
   if(requested.origin!==SCOPE.origin||!requested.href.startsWith(SCOPE.href))return;
   if(PDF_URLS.has(requested.href)){event.respondWith(pdfResponse(request,requested.href));return}
   // Serve this complete installed version immediately, regardless of signal.
-  const key=request.mode==='navigate'&&(requested.pathname===SCOPE.pathname||requested.pathname===new URL('index.html',SCOPE).pathname)?url('./'):requested.href;
+  const key=requested.href===url('./apple-touch-icon.png')?url('./benkyo-icon-180.png'):request.mode==='navigate'&&(requested.pathname===SCOPE.pathname||requested.pathname===new URL('index.html',SCOPE).pathname)?url('./'):requested.href;
   if(CORE_URLS.has(key)){
     event.respondWith((async()=>{
       const cache=await caches.open(CACHE);

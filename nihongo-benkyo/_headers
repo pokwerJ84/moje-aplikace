@@ -12,3 +12,12 @@
   Cache-Control: no-cache, must-revalidate
 /style.css
   Cache-Control: no-cache, must-revalidate
+
+/manifest.webmanifest
+  Cache-Control: no-cache, must-revalidate
+/apple-touch-icon.png
+  Cache-Control: no-cache, must-revalidate
+/benkyo-icon-180.png
+  Cache-Control: no-cache, must-revalidate
+/icon-512.png
+  Cache-Control: no-cache, must-revalidate
