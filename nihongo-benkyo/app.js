@@ -1453,7 +1453,7 @@ function lessonLibrary(){header("Lessons","Choose a lesson to study.");if(!lesso
     openVocabulary.append(add(el("span"),el("strong","","Browse vocabulary"),el("small","","All lessons")),chevron);
     main.append(openVocabulary);
   }for(let l of lessons){let p=progress([l]),b=btn("",()=>launchLesson(l.id,"lesson"),"menu-item");b.append(el("span","num",titleId(l.id)),add(el("span","grow"),el("strong","",l.title),el("small","",p.learned+"/"+p.words+" words · "+p.sentences+" sentences")),el("span","menu-chevron","›"));main.append(b)}}
-function lessonPage(){let l=findLesson(currentLesson);if(!l){lessonLibrary();return}main.append(add(el("div","study-material-back-bar"),btn("← Back",()=>nav("lessons"),"study-material-back")));header("Lesson "+titleId(l.id),l.title);let p=progress([l]);main.append(card(bar(p.learned,p.words),para(p.learned+" / "+p.words+" words learned","muted")));for(let [t,d,v] of [["Study material",(l.pdf||l.pdfPath)?"Original PDF":"Interactive lesson notes · original PDF not attached","notes"],["Vocabulary","Related words and forms","words"],["Grammar","Particles and conjugation","grammar"],["Example sentences","Read sentences in context","sentences"],["Interactive practice","Build sentences and practice grammar","interactive"],["Practice","Flashcards and quizzes","practice"]])main.append(menuItem(t,d,()=>v==="interactive"?openInteractive(l.id,"lesson"):launchLesson(l.id,v)))}
+function lessonPage(){let l=findLesson(currentLesson);if(!l){lessonLibrary();return}main.append(add(el("div","study-material-back-bar"),btn("← Back",()=>nav("lessons"),"study-material-back")));header("Lesson "+titleId(l.id),l.title);let p=progress([l]);main.append(card(bar(p.learned,p.words),para(p.learned+" / "+p.words+" words learned","muted")));for(let [t,d,v] of [["Study material",(l.pdf||l.pdfPath)?"Original PDF":"Interactive lesson notes · original PDF not attached","notes"],["Vocabulary","Related words and forms","words"],["Grammar","Particles and conjugation","grammar"],["Example sentences","Read sentences in context","sentences"],["Interactive practice","Build sentences and practice grammar","interactive"],["Practice","Flashcards and quizzes","practice"],["Lesson Exam",examDescription(l.id),"exam"]])main.append(menuItem(t,d,()=>v==="interactive"?openInteractive(l.id,"lesson"):v==="exam"?startExam(l.id):launchLesson(l.id,v)))}
 function notesPage(){let l=findLesson(currentLesson);if(!l){lessonLibrary();return}header("Lesson "+titleId(l.id)+" · Study material",l.title);main.append(add(el("div","study-material-back-bar"),btn("← Back",()=>nav("lesson"),"study-material-back")));if(l.pdf||l.pdfPath)main.append(btn("Open original PDF",()=>openReader(l.id),"primary full"));else main.append(card(para("Original PDF not attached. Read the interactive lesson notes below.","muted"),btn("Attach original PDF",()=>{pdfTarget=l.id;pdfInput.click()},"full")));appendIntroductionPractice(l);main.append(el("h2","","Vocabulary"));const words=entries("words",[l]);
 vocabularyGroups(main,words,false,true,l.id);main.append(assessmentSection("Example sentences",l.sentences.map(s=>sentenceAssessmentItem(s,l.id)),assessedSentenceCard));
   appendLessonPractice(l);
@@ -1773,7 +1773,7 @@ function grammarVerbTrainer(lesson){
 function dueWords(){let now=Date.now();return entries("words",lessons).filter(w=>!reviewRecords[key(w)]||reviewRecords[key(w)].due<=now).sort((a,b)=>(reviewRecords[key(a)]?.due||0)-(reviewRecords[key(b)]?.due||0))}
 function reviewPage(){header("Daily review","Review a small batch of words.");if(!reviewStarted){let due=dueWords();main.append(smartReviewCard(),card(el("h2","",due.length+" words ready"),para("Practice up to 15 words per session. Difficult words return sooner.","muted"),btn("Start review",()=>{reviewSession=due.slice(0,15);reviewIndex=0;reviewReveal=false;reviewStarted=true;render()},"primary full")),menuItem("Interactive Builder","Sentence building and grammar",()=>openInteractive("all")),menuItem("Flashcards & quiz","Choose lesson, direction and mode",()=>nav("practice")),menuItem("Fill in the blanks","Complete sentence cards",()=>nav("blanks")));return}let w=reviewSession[reviewIndex];if(!w){main.append(card(el("h2","","Review complete"),para(reviewIndex+" words reviewed"),btn("Back to review",()=>{reviewStarted=false;render()},"primary full")));return}main.append(para((reviewIndex+1)+" / "+reviewSession.length,"muted"),bar(reviewIndex,reviewSession.length));let box=card(wordCard(w));if(!reviewReveal)box.append(btn("Reveal meaning",()=>{reviewReveal=true;render()},"primary full"));else{box.append(el("h2","",w.en));let g=el("div","grid");for(let [name,days] of [["Again",0.007],["Hard",1],["Good",3],["Easy",7]])g.append(btn(name,()=>{let prev=reviewRecords[key(w)]?.interval||0;let interval=name==="Again"?days:Math.max(days,prev*(name==="Easy"?2.5:name==="Good"?1.8:1.2));reviewRecords[key(w)]={due:Date.now()+interval*86400000,interval};save("nb.reviewRecords",reviewRecords);reviewIndex++;reviewReveal=false;render()}));box.append(g)}main.append(box,btn("End session",()=>{reviewStarted=false;render()}))}
 // Offline interactive practice, using the same lesson data and progress records.
-const interactiveLabels={daily:"Today's Study",smart:"Smart Review","real-life":"Real-life Conversation",builder:"Sentence Builder",cloze:"Fill in the blanks",transform:"Change the sentence",conversation:"Conversation Practice",word:"Vocabulary"};
+const interactiveLabels={daily:"Today's Study",smart:"Smart Review","real-life":"Real-life Conversation",builder:"Sentence Builder",cloze:"Fill in the blanks",transform:"Change the sentence",conversation:"Conversation Practice",word:"Vocabulary",compare:"Grammar Comparison",pairs:"Match the Pairs",mistake:"Find the Mistake",simulator:"Conversation Simulator",exam:"Lesson Exam","exam-word":"Vocabulary"};
 let interactiveScope=load("nb.interactiveScope","all"),interactiveBack="lessons",interactiveSession=null,interactiveTransform=null;
 const interactiveRecords=load("nb.interactiveRecords",{})||{};
 const interactiveStats=load("nb.interactiveStats",{})||{};
@@ -1825,6 +1825,212 @@ const sceneData=[
 ];
 function sceneSentence(data,en){const tokens=data.split("|").map(x=>x.split("~"));return {tokens,romaji:tokens.map(x=>x[2]).join(" "),jp:tokens.map(x=>x[0]).join(""),en}}
 const realLifeQuestions=sceneData.map(([scene,lesson,q,qe,a,ae],i)=>({scene,lesson,id:"real-life-"+scene+"-"+i,question:sceneSentence(q,qe),answer:sceneSentence(a,ae)}));
+
+// Original comparison questions. Each correct answer is a reviewed model,
+// and each error is deliberately ungrammatical for the stated English meaning.
+const comparisonData=[
+[1,"wa-ga","wa / ga · topic and subject","私~noun~watashi|は~part~wa|学生~noun~gakusei|です~end~desu","I am a student.",1,"に~part~ni","を~part~o","で~part~de","wa introduces the topic. ga often identifies a subject, especially as the answer to who or what.","o marks a direct object, not the topic of a copular sentence.",2],
+[2,"ka-question","ka · question ending","お名前~noun~onamae|は~part~wa|何~noun~nan|です~end~desu|か~part~ka","What is your name?",4,"の~part~no","を~part~o","に~part~ni","ka marks a polite question at the end of a sentence.","o cannot end this polite question.",2],
+[3,"time-wa","wa · time as topic","今日~time~kyō|は~part~wa|元気~na~genki|です~end~desu","As for today, I am well.",1,"を~part~o","へ~part~e","で~part~de","wa marks today's topic. A relative day such as kyō normally needs no ni in a simple time expression.","o marks an object, not the topic.",1],
+[4,"no-possession","no · possession / description","私~noun~watashi|の~part~no|本~noun~hon|です~end~desu","It is my book.",1,"を~part~o","で~part~de","へ~part~e","no links a noun to another noun, including possession.","o does not connect a possessor to a noun.",1],
+[5,"e-direction","e / de · motion or action","駅~noun~eki|へ~part~e|行きます~verb~ikimasu","I am going to the station.",1,"で~part~de","を~part~o","の~part~no","e marks direction. ni can also mark a destination; de marks an action location or means.","eki de ikimasu cannot express going TO the station.",1],
+[6,"masen","masu / masen · present negative","明日~time~ashita|学校~noun~gakkō|へ~part~e|行きません~verb~ikimasen","I will not go to school tomorrow.",3,"行きます~verb~ikimasu","行きました~verb~ikimashita","行きませんでした~verb~ikimasen deshita","masen is the polite non-past negative; masen deshita is past negative.","The present positive form does not express the negative meaning.",1],
+[7,"o-object","o / de · object or action location","ご飯~noun~gohan|を~part~o|食べます~verb~tabemasu","I will eat rice.",1,"で~part~de","へ~part~e","に~part~ni","o marks the thing being eaten. de marks the place of an action.","gohan de tabemasu cannot mean eating rice as the direct object.",1],
+[8,"past-negative","mashita / masen deshita","昨日~time~kinō|朝ご飯~noun~asagohan|を~part~o|食べませんでした~verb~tabemasen deshita","I did not eat breakfast yesterday.",3,"食べました~verb~tabemashita","食べません~verb~tabemasen","食べます~verb~tabemasu","Use masen deshita for a polite negative past statement.","mashita means the action happened, not that it didn't.",1],
+[9,"de-location","de / ni · where an action happens","家~noun~ie|で~part~de|日本語~noun~nihongo|を~part~o|勉強します~suruverb~benkyō shimasu","I study Japanese at home.",1,"に~part~ni","を~part~o","へ~part~e","de marks the location where an action happens; ni marks a destination or location of existence.","Use de, not ni, for the place where studying happens.",1],
+[10,"o-buy","o · what you buy","牛乳~noun~gyūnyū|を~part~o|買います~verb~kaimasu","I will buy milk.",1,"へ~part~e","で~part~de","に~part~ni","o marks the object of kaimasu. e and ni can identify a destination, not the object being bought.","Milk is the object of buying; e does not express that role.",1],
+[11,"i-negative","i-adjective · present negative","この~phrase~kono|料理~noun~ryōri|は~part~wa|おいしくない~adj~oishikunai|です~end~desu","This dish is not tasty.",3,"おいしい~adj~oishii","おいしかった~adj~oishikatta","おいしくなかった~adj~oishikunakatta","Drop the final i and add kunai. Past negative is kunakatta.","oishii is positive; use oishikunai for the stated meaning.",1],
+[12,"ga-suki","ga / o · likes","寿司~noun~sushi|が~part~ga|好き~na~suki|です~end~desu","I like sushi.",1,"を~part~o","へ~part~e","で~part~de","With suki desu, ga marks the thing liked in a standard beginner construction.","The model pattern is sushi ga suki desu, not sushi o suki desu.",1],
+[13,"i-link","i-adjectives · joining descriptions","この~phrase~kono|料理~noun~ryōri|は~part~wa|安くて~adj~yasukute|おいしい~adj~oishii|です~end~desu","This dish is inexpensive and tasty.",3,"安い~adj~yasui","安かった~adj~yasukatta","安くない~adj~yasukunai","Use the kute form to connect two i-adjectives.","yasui cannot link directly to oishii in this model.",1],
+[14,"ga-understand","ga / o · understanding","日本語~noun~nihongo|が~part~ga|わかります~verb~wakarimasu","I understand Japanese.",1,"へ~part~e","に~part~ni","で~part~de","ga commonly marks what is understood with wakarimasu.","e expresses direction, not the understood language.",1],
+[15,"no-family","no · family relationship","友達~noun~tomodachi|の~part~no|お母さん~noun~okāsan|です~end~desu","It is my friend's mother.",1,"を~part~o","で~part~de","へ~part~e","no links the friend and their mother. okāsan is respectful when discussing someone else's mother.","Use no to connect two nouns in this relationship.",1],
+[16,"ni-time","ni / de · date","五月~time~gogatsu|に~part~ni|日本~noun~Nihon|へ~part~e|行きます~verb~ikimasu","I will go to Japan in May.",1,"で~part~de","を~part~o","へ~part~e","ni marks a specific time point such as a month. e marks the direction of travel.","go-gatsu de does not mark the intended date of going.",1],
+[17,"ni-live","ni / de · residence","日本~noun~Nihon|に~part~ni|住んでいます~verb~sunde imasu","I live in Japan.",1,"へ~part~e","を~part~o","で~part~de","With sumu (to live), use ni for the place of residence. de marks locations of actions such as working.","e indicates movement toward a place, not residence.",1],
+[18,"amari","amari + negative","あまり~adv~amari|日本語~noun~nihongo|が~part~ga|話せません~verb~hanasemasen","I cannot speak Japanese very well.",3,"話せます~verb~hanasemasu","話しました~verb~hanashimashita","話します~verb~hanashimasu","amari usually pairs with a negative form to mean not much/not very.","hanasemasu is positive and changes the meaning.",1],
+[19,"na-past","na-adjective · negative past","昨日~time~kinō|は~part~wa|暇~na~hima|じゃありませんでした~end~ja arimasen deshita","I was not free yesterday.",3,"です~end~desu","でした~end~deshita","じゃありません~end~ja arimasen","For polite past negative of a na-adjective use ja arimasen deshita.","desu is present positive, not past negative.",1],
+[20,"kereba","kereba / kunakereba · condition","安ければ~adj~yasukereba|買います~verb~kaimasu","If it is cheap, I will buy it.",0,"安くなければ~adj~yasukunakereba","安かった~adj~yasukatta","安くない~adj~yasukunai","kereba is positive conditional. kunakereba is negative conditional.","yasukunakereba would mean if it is NOT cheap.",1],
+[9,"o-de","de and o · place and object","レストラン~noun~resutoran|で~part~de|魚~noun~sakana|を~part~o|食べます~verb~tabemasu","I eat fish at the restaurant.",3,"に~part~ni","へ~part~e","で~part~de","The restaurant is the place of the action (de); fish is the direct object (o).","Use o to mark what is eaten.",1],
+[17,"ni-e","ni / e · residence or direction","東京~noun~Tōkyō|に~part~ni|住んでいます~verb~sunde imasu","I live in Tokyo.",1,"へ~part~e","を~part~o","で~part~de","ni marks the place of residence. e is used for directional movement rather than residence.","e cannot express where someone lives in this model.",1],
+[20,"kunakereba","negative conditional","高くなければ~adj~takakunakereba|買います~verb~kaimasu","If it is not expensive, I will buy it.",0,"高ければ~adj~takakereba","高かった~adj~takakatta","高い~adj~takai","Drop the final i and add kunakereba for a negative conditional.","takakereba means if it is expensive, not if it isn't.",1]
+];
+// Replace two distractors that would otherwise be valid alternatives, or
+// require the specifically labelled target in the prompt.
+function trip(s){return s.split("~")}
+const comparisons=comparisonData.map(([lesson,id,topic,raw,en,slot,a,b,c,rule,why,error],i)=>{
+ const sentence=sceneSentence(raw,en),tokens=interactiveTokens(sentence),options=[tokens[slot],trip(a),trip(b),trip(c)];
+ return {lesson,id,topic,sentence,tokens,slot,options,rule,why,error};
+});
+// Each scenario deliberately follows a single coherent short model dialogue.
+const simulatorScenes=[
+["work","At the factory",[
+[9,"今日~time~kyō|どこ~noun~doko|で~part~de|仕事~suru~shigoto|を~part~o|します~verb~shimasu|か~part~ka","Where will you work today?","工場~noun~kōjō|で~part~de|仕事~suru~shigoto|を~part~o|します~verb~shimasu","I will work at the factory."],
+[20,"工場~noun~kōjō|で~part~de|何~noun~nani|を~part~o|します~verb~shimasu|か~part~ka","What will you do at the factory?","モーター~noun~mōtā|を~part~o|組み立てます~verb~kumitatemasu","I will assemble a motor."],
+[20,"昨日~time~kinō|も~part~mo|組み立てました~verb~kumitatemashita|か~part~ka","Did you assemble one yesterday too?","いいえ~phrase~iie|ファン~noun~fan|を~part~o|分解しました~suruverb~bunkai shimashita","No, I disassembled a fan."]]],
+["restaurant","Ordering lunch",[
+[7,"何~noun~nani|を~part~o|食べます~verb~tabemasu|か~part~ka","What will you eat?","ラーメン~noun~rāmen|を~part~o|食べます~verb~tabemasu","I will eat ramen."],
+[9,"何~noun~nani|を~part~o|飲みます~verb~nomimasu|か~part~ka","What will you drink?","水~noun~mizu|を~part~o|飲みます~verb~nomimasu","I will drink water."],
+[11,"ラーメン~noun~rāmen|は~part~wa|どう~adv~dō|です~end~desu|か~part~ka","How is the ramen?","とても~adv~totemo|おいしい~adj~oishii|です~end~desu","It is very tasty."]]],
+["shopping","Buying an umbrella",[
+[10,"何~noun~nani|を~part~o|買います~verb~kaimasu|か~part~ka","What will you buy?","傘~noun~kasa|を~part~o|買います~verb~kaimasu","I will buy an umbrella."],
+[12,"どんな~phrase~donna|傘~noun~kasa|が~part~ga|好き~na~suki|です~end~desu|か~part~ka","What kind of umbrella do you like?","白い~adj~shiroi|傘~noun~kasa|が~part~ga|好き~na~suki|です~end~desu","I like white umbrellas."],
+[20,"この~phrase~kono|傘~noun~kasa|を~part~o|買います~verb~kaimasu|か~part~ka","Will you buy this umbrella?","安ければ~adj~yasukereba|買います~verb~kaimasu","If it is cheap, I will buy it."]]],
+["travel","A day in Tokyo",[
+[5,"今日~time~kyō|どこ~noun~doko|へ~part~e|行きます~verb~ikimasu|か~part~ka","Where are you going today?","東京~noun~Tōkyō|へ~part~e|行きます~verb~ikimasu","I will go to Tokyo."],
+[9,"東京~noun~Tōkyō|で~part~de|何~noun~nani|を~part~o|します~verb~shimasu|か~part~ka","What will you do in Tokyo?","買い物~suru~kaimono|を~part~o|します~verb~shimasu","I will go shopping."],
+[6,"明日~time~ashita|も~part~mo|東京~noun~Tōkyō|へ~part~e|行きます~verb~ikimasu|か~part~ka","Will you go to Tokyo tomorrow too?","いいえ~phrase~iie|行きません~verb~ikimasen","No, I will not."]]],
+["home","Dinner at home",[
+[3,"今日~time~kyō|は~part~wa|元気~na~genki|です~end~desu|か~part~ka","Are you well today?","はい~phrase~hai|元気~na~genki|です~end~desu","Yes, I am well."],
+[7,"晩ご飯~noun~bangohan|に~part~ni|何~noun~nani|を~part~o|食べます~verb~tabemasu|か~part~ka","What will you eat for dinner?","魚~noun~sakana|を~part~o|食べます~verb~tabemasu","I will eat fish."],
+[12,"魚~noun~sakana|が~part~ga|好き~na~suki|です~end~desu|か~part~ka","Do you like fish?","はい~phrase~hai|好き~na~suki|です~end~desu","Yes, I do."]]],
+["introduction","Meeting a new colleague",[
+[1,"お名前~noun~onamae|は~part~wa|何~noun~nan|です~end~desu|か~part~ka","What is your name?","田中~noun~Tanaka|と~part~to|申します~verb~mōshimasu","My name is Tanaka."],
+[17,"どこ~noun~doko|出身~noun~shusshin|です~end~desu|か~part~ka","Where are you from?","大阪~noun~Ōsaka|出身~noun~shusshin|です~end~desu","I am from Osaka."],
+[17,"今~time~ima|どこ~noun~doko|に~part~ni|住んでいます~verb~sunde imasu|か~part~ka","Where do you live now?","東京~noun~Tōkyō|に~part~ni|住んでいます~verb~sunde imasu","I live in Tokyo."]]]
+];
+
+const examResults=load("nb.examResults",{})||{};
+let simulatorSelection=load("nb.simulatorSelection","work"),examLesson=Number(load("nb.examLesson",1));
+function comparisonQuestions(kind,ls=interactiveLessons()){
+  const ids=new Set(ls.map(l=>l.id));
+  return comparisons.filter(q=>ids.has(q.lesson)).map(q=>({...q,kind,recordKey:JSON.stringify([kind,q.lesson,q.id]),signature:kind+":"+q.id}));
+}
+function pairQuestions(ls=interactiveLessons()){
+  const out=[];
+  for(const l of ls){
+    const seenRo=new Set(),seenEn=new Set(),words=entries("words",[l]).filter(w=>{
+      const ro=blankNorm(w.romaji||""),en=w.en?.trim().toLowerCase();
+      if(!ro||!en||seenRo.has(ro)||seenEn.has(en))return false;
+      seenRo.add(ro);seenEn.add(en);return true;
+    });
+    const push=(id,pairs,topic)=>out.push({kind:"pairs",lesson:l.id,recordKey:JSON.stringify(["pairs",l.id,id]),signature:"pairs:"+l.id+":"+id,pairs,topic});
+    for(let i=0;i+1<words.length;i+=4)push("words-"+(words[i].id||i),words.slice(i,i+4).map(w=>({token:[w.jp,w.type,w.romaji],right:w.en})),"Match Japanese to English");
+    for(const w of words.filter(w=>wordForms(w).length>=4).slice(0,3)){
+      const forms=wordForms(w).slice(0,4);
+      if(new Set(forms.map(f=>blankNorm(f.ro))).size===4)push("forms-"+(w.id||w.jp),forms.map(f=>({token:[f.jp,w.type,f.ro],right:f.label})),"Match each form to its tense");
+    }
+  }
+  return out;
+}
+function simulatorQueue(id){
+  const scene=simulatorScenes.find(s=>s[0]===id)||simulatorScenes[0];
+  return scene[2].map(([lesson,q,qe,a,ae],i)=>{
+    const question=sceneSentence(q,qe),sentence=sceneSentence(a,ae),key="sim-"+scene[0]+"-"+i;
+    return {kind:"conversation",lesson,question,sentence,tokens:interactiveTokens(sentence),scene:scene[0],scenarioTitle:scene[1],simulator:true,signature:key,recordKey:JSON.stringify(["conversation",lesson,key])};
+  });
+}
+function examWords(p){
+  const unique=[...new Set(p.word.map(q=>q.word.en))];
+  const fallback=[...new Set(entries("words",lessons).map(w=>w.en).filter(Boolean))];
+  return p.word.map(q=>{
+    const choices=[q.word.en,...unique.filter(x=>x!==q.word.en).slice(0,3)];
+    for(const en of fallback)if(choices.length<4&&!choices.includes(en))choices.push(en);
+    return {...q,kind:"exam-word",options:choices,recordKey:JSON.stringify(["exam-word",q.lesson,q.word.id||q.word.jp]),signature:"exam-word:"+q.word.jp};
+  }).filter(q=>q.options.length>=2);
+}
+function examQueue(p,ls){
+  const out=[],used=new Set();
+  function take(items,n){for(const q of shuffle(items)){if(n<=0)break;if(used.has(q.signature))continue;used.add(q.signature);out.push(q);n--}}
+  take(examWords(p),5);take(p.builder,4);take(p.cloze,4);take(comparisonQuestions("compare",ls),1);take(comparisonQuestions("mistake",ls),1);
+  take([...examWords(p),...p.builder,...p.cloze],15-out.length);
+  return shuffle(out);
+}
+function additionalReview(p){
+  return [...comparisonQuestions("compare",lessons),...comparisonQuestions("mistake",lessons),...pairQuestions(lessons),...simulatorScenes.flatMap(s=>simulatorQueue(s[0])),...examWords(p)].filter(q=>interactiveRecords[q.recordKey]);
+}
+function startExam(id){
+  if(!findLesson(id))return;
+  examLesson=Number(id);save("nb.examLesson",examLesson);
+  interactiveBack=view==="lesson"?"lesson":"lessons";view="interactive";startInteractive("exam");
+}
+function examDescription(id){const r=examResults[id];return r?"Best: "+r.best+"% · "+r.attempts+" attempt(s)":"15 questions · vocabulary, grammar and sentences";}
+function advancedPracticeCard(){
+  const box=card(el("h2","","Skills & challenges"));
+  for(const [mode,icon,desc] of [["compare","⇄","Compare particles and forms in context."],["pairs","⋈","Match vocabulary and conjugation pairs."],["mistake","!","Find the wrong card and fix it."]]){
+    const b=btn("",()=>startInteractive(mode),"advanced-mode");b.append(el("span","advanced-mode-icon "+mode,icon),add(el("span","grow"),el("strong","",interactiveLabels[mode]),el("small","muted",desc)),el("span","menu-chevron","›"));box.append(b);
+  }
+  const sim=el("select","full");sim.setAttribute("aria-label","Choose conversation scenario");
+  for(const [id,label] of simulatorScenes){const opt=el("option","",label);opt.value=id;sim.append(opt)}
+  if(!simulatorScenes.some(s=>s[0]===simulatorSelection))simulatorSelection=simulatorScenes[0][0];
+  sim.value=simulatorSelection;sim.onchange=()=>{simulatorSelection=sim.value;save("nb.simulatorSelection",simulatorSelection)};
+  box.append(el("h3","","Conversation Simulator"),para("Follow a complete short conversation. Build each reply.","muted"),sim,btn("Start simulator",()=>startInteractive("simulator"),"primary full"));
+  const select=el("select","full");select.setAttribute("aria-label","Exam lesson");
+  for(const l of lessons){const opt=el("option","","Lesson "+titleId(l.id)+" · "+l.title);opt.value=String(l.id);select.append(opt)}
+  if(interactiveScope!=="all"&&findLesson(interactiveScope))examLesson=Number(interactiveScope);
+  if(!findLesson(examLesson))examLesson=lessons[0]?.id||1;
+  select.value=String(examLesson);const status=para(examDescription(examLesson),"muted");
+  select.onchange=()=>{examLesson=Number(select.value);save("nb.examLesson",examLesson);status.textContent=examDescription(examLesson)};
+  box.append(el("h3","","Lesson Exam"),select,status,btn("Start lesson exam",()=>startExam(examLesson),"primary full"));
+  return box;
+}
+function advancedChoices(q,c,box,finish){
+  const grid=el("div","interactive-choice-grid");
+  c.options.forEach((t,i)=>{
+    const correct=q.kind==="exam-word"?t===q.word.en:t[0]===q.options[0][0]&&blankNorm(t[2])===blankNorm(q.options[0][2]);
+    const choose=()=>{c.selected=i;finish(correct&&!c.hadMistake)};
+    const b=q.kind==="exam-word"?btn(t,choose,"interactive-choice"):interactiveWordButton(t,choose,"interactive-choice");
+    if(c.result!==null){b.disabled=true;if(correct)b.classList.add("good");else if(c.selected===i)b.classList.add("bad")}
+    grid.append(b);
+  });box.append(grid);
+}
+function renderAdvancedQuestion(q,c,box,finish){
+  if(q.kind==="pairs"){
+    box.append(el("h2","interactive-prompt",q.topic),para(c.pairMatched.length+" / "+q.pairs.length+" matched","muted"));
+    const grid=el("div","pair-grid"),left=el("div","pair-column"),right=el("div","pair-column");
+    q.pairs.forEach((p,i)=>{
+      const b=interactiveWordButton(p.token,()=>{c.pairLeft=i;c.pairWrong=-1;render()},"pair-button");
+      b.disabled=c.pairMatched.includes(i)||c.result!==null;b.classList.toggle("matched",c.pairMatched.includes(i));b.classList.toggle("selected",c.pairLeft===i);left.append(b);
+    });
+    c.pairOrder.forEach(i=>{
+      const b=btn(q.pairs[i].right,()=>{
+        if(c.pairLeft===i){c.pairMatched.push(i);c.pairLeft=-1;c.pairWrong=-1;if(c.pairMatched.length===q.pairs.length){finish(c.pairErrors===0);return}}
+        else{c.pairErrors++;c.pairWrong=i}render();
+      },"pair-button");
+      b.disabled=c.pairMatched.includes(i)||c.pairLeft<0||c.result!==null;b.classList.toggle("matched",c.pairMatched.includes(i));b.classList.toggle("bad",c.pairWrong===i);right.append(b);
+    });grid.append(left,right);box.append(grid);
+    if(c.pairWrong>=0)box.append(para("Not a match — try another meaning.","muted"));
+    return;
+  }
+  if(q.kind==="exam-word"){
+    box.append(el("small","eyebrow","Choose the meaning"),add(el("div","interactive-word"),studyToken(q.word.jp,q.word.type,q.word.romaji)));
+    advancedChoices(q,c,box,finish);return;
+  }
+  box.append(el("small","eyebrow",q.topic),el("h2","interactive-prompt",q.sentence.en));
+  const line=el("div","cardline sentence-line interactive-cloze");
+  if(q.kind==="mistake"&&!c.found&&c.result===null){
+    box.append(para("Tap the card that does not match the English meaning.","muted"));
+    q.tokens.forEach((t,i)=>{const b=interactiveWordButton(i===q.slot?q.options[q.error]:t,()=>{if(i===q.slot){c.found=true;c.wrongSpot=-1}else{c.hadMistake=true;c.wrongSpot=i}render()},"mistake-token");if(c.wrongSpot===i)b.classList.add("bad");line.append(b)});
+    box.append(line);if(c.wrongSpot>=0)box.append(para("That card is fine. Look for another one.","muted"));
+    return;
+  }
+  if(q.kind==="mistake")box.append(para("Choose the replacement.","muted"));
+  q.tokens.forEach((t,i)=>line.append(blankToken(t,i===q.slot&&c.result===null)));box.append(line);
+  advancedChoices(q,c,box,finish);
+  if(c.result===null)box.append(btn("Show answer",()=>finish(false),"interactive-plain full"));
+}
+function advancedFeedback(q,c,box){
+  if(q.kind==="pairs"){box.append(para(c.pairErrors?c.pairErrors+" incorrect match attempt(s). All pairs completed.":"Every pair matched on the first try."));return}
+  if(q.kind==="exam-word"){box.append(para(q.word.en));return}
+  box.append(sentenceLine(q.sentence,null,false),para(q.rule),para(q.why,"muted"));
+}
+function simulatorHistory(s,box){
+  const q=s.queue[s.index];box.append(el("h3","",q.scenarioTitle),para("Conversation · Turn "+(s.index+1)+" / "+s.queue.length,"muted"));
+  for(let i=0;i<s.index;i++){
+    const prior=s.queue[i],d=el("details","sim-history");d.append(el("summary","","Turn "+(i+1)+" · "+prior.question.en),add(el("div","sim-bubble"),sentenceLine(prior.question,null,false)),add(el("div","sim-bubble reply"),el("small","muted","Model reply"),sentenceLine(prior.sentence,null,false)));box.append(d);
+  }
+}
+function persistExam(s){
+  if(s.saved||!s.queue.length)return;s.saved=true;
+  const id=s.queue[0].lesson,score=Math.round(s.correct/s.queue.length*100),old=examResults[id]||{};
+  examResults[id]={best:Math.max(old.best||0,score),last:score,attempts:(old.attempts||0)+1,total:s.queue.length,lastAt:Date.now()};
+  save("nb.examResults",examResults);
+}
+function renderExamSummary(s){
+  const score=Math.round(s.correct/s.queue.length*100)||0,box=card(el("h2","","Exam complete"),el("div","exam-score",score+"%"),bar(s.correct,s.queue.length),para(s.correct+" / "+s.queue.length+" correct · "+s.skipped+" skipped"),para(score>=80?"Great work!":"Review the topics below and try again.","muted"));
+  for(const [kind,label] of [["exam-word","Vocabulary"],["builder","Sentence building"],["cloze","Grammar"],["compare","Grammar comparison"],["mistake","Find the mistake"]]){
+    const results=s.results.filter(x=>x?.kind===kind);if(results.length)box.append(row(el("span","",label),el("strong","",results.filter(x=>x.correct).length+"/"+results.length)));
+  }
+  box.append(btn("Retake exam",()=>startExam(s.queue[0].lesson),"primary full"),btn("Back to Builder",()=>{interactiveSession=null;render()},"full"));main.append(box);
+}
 
 function interactivePools(ls=interactiveLessons()){
   const p={word:[],builder:[],cloze:[],conversation:[],transform:[],tokens:[]},seen=new Set();
@@ -1934,7 +2140,7 @@ function launchMixed(mode,scene=null){
   view="interactive";startInteractive(mode);
 }
 function smartReviewCard(){
-  const candidates=uniqueReview(allInteractive(interactivePools(lessons)).filter(q=>isReviewDue(q)),Infinity);
+  const pool=interactivePools(lessons);const candidates=uniqueReview([...allInteractive(pool),...additionalReview(pool)].filter(q=>isReviewDue(q)),Infinity);
   return card(el("h2","","Smart Review"),para(candidates.length+" items to review · words, sentences and grammar","muted"),para("Practice previously missed or due items first."),btn(candidates.length?"Review difficult items":"Start today's study",()=>launchMixed(candidates.length?"smart":"daily"),"primary full"));
 }
 let interactiveScene=load("nb.interactiveScene","all");
@@ -1958,9 +2164,9 @@ function advancedProgressCard(){
   const chart=el("div","advanced-week");const peak=Math.max(1,...week.map(d=>d.answered||0));
   for(const d of week){const col=el("div","advanced-day"),chartbar=el("div","advanced-day-bar"),fill=el("i");fill.style.height=100*(d.answered||0)/peak+"%";chartbar.append(fill);col.append(el("strong","",String(d.answered||0)),chartbar,el("small","muted",new Date(d.day+"T12:00:00").toLocaleDateString("en",{weekday:"short"})));chart.append(col)}
   const block=card(el("h2","","Activity & accuracy"),stats,el("h3","","Last 7 days"),chart);
-  const difficult=uniqueReview(allInteractive(interactivePools(lessons)).filter(q=>interactiveStatus(q)==="review"),Infinity);
+  const pool=interactivePools(lessons);const difficult=uniqueReview([...allInteractive(pool),...additionalReview(pool)].filter(q=>interactiveStatus(q)==="review"),Infinity);
   block.append(el("h3","","Areas to review"));
-  for(const [kind,label] of [["word","Vocabulary"],["builder","Sentence Builder"],["cloze","Grammar"],["conversation","Conversation"]]){
+  for(const [kind,label] of [["word","Vocabulary"],["builder","Sentence Builder"],["cloze","Grammar"],["conversation","Conversation"],["compare","Grammar Comparison"],["pairs","Match the Pairs"],["mistake","Find the Mistake"],["exam-word","Exam vocabulary"]]){
     const n=difficult.filter(q=>q.kind===kind).length;const records=Object.entries(interactiveRecords).filter(([key])=>{try{return JSON.parse(key)[0]===kind}catch{return false}}).map(([,v])=>v),attempts=records.reduce((a,r)=>a+(r.attempts||0),0),correct=records.reduce((a,r)=>a+(r.correct||0),0);block.append(row(add(el("span","grow"),el("strong","",label),el("small","muted",attempts?Math.round(correct/attempts*100)+"% correct · "+attempts+" attempts":"No recorded attempts")),el("strong","",n+" to review")));
   }
   block.append(btn("Open Smart Review",()=>launchMixed("smart"),"full"));return block;
@@ -1968,7 +2174,11 @@ function advancedProgressCard(){
 
 function interactiveQueue(mode,p){
   const all=allInteractive(p);
-  if(mode==="smart")return uniqueReview(all.filter(q=>isReviewDue(q)),15);
+  if(mode==="smart")return uniqueReview([...all,...additionalReview(p)].filter(q=>isReviewDue(q)),15);
+  if(mode==="compare"||mode==="mistake")return rankedInteractive(comparisonQuestions(mode)).slice(0,20);
+  if(mode==="pairs")return rankedInteractive(pairQuestions()).slice(0,20);
+  if(mode==="simulator")return simulatorQueue(simulatorSelection);
+  if(mode==="exam")return examQueue(p,[findLesson(examLesson)].filter(Boolean));
   if(mode==="real-life")return uniqueReview(p.conversation.filter(q=>q.scene&&(interactiveScene==="all"||interactiveScene===q.scene)),10);
   if(mode!=="daily")return rankedInteractive(p[mode]||[]).slice(0,20);
   const out=[],used=new Set(),signatures=new Set();
@@ -1991,12 +2201,12 @@ function openInteractive(scope="all",back="lessons"){
 }
 function startInteractive(mode){
   interactiveSession=null;interactiveTransform=null;
-  const p=interactivePools(mode==="real-life"||mode==="smart"?lessons:interactiveLessons());
+  const p=interactivePools(mode==="exam"?[findLesson(examLesson)].filter(Boolean):mode==="real-life"||mode==="smart"?lessons:interactiveLessons());
   if(mode==="transform"){
     interactiveTransform={items:shuffle(p.transform),index:0,form:0};
   }else{
     const queue=interactiveQueue(mode,p);
-    interactiveSession={mode,queue,pool:p.tokens,index:0,correct:0,answered:0,skipped:0,current:null};
+    interactiveSession={mode,queue,pool:p.tokens,index:0,correct:0,answered:0,skipped:0,current:null,results:[]};
     prepareInteractive();
   }
   render();window.scrollTo(0,0);
@@ -2005,7 +2215,7 @@ function prepareInteractive(){
   const s=interactiveSession,q=s?.queue[s.index];if(!q)return;
   let order=q.tokens?shuffle(q.tokens.map((_,i)=>i)):[];
   if(order.length>1&&order.every((v,i)=>v===i))order.push(order.shift());
-  s.current={chosen:[],editHistory:[],builderActive:null,builderAnnouncement:"",order,result:null,revealed:false,options:q.kind==="cloze"?interactiveClozeOptions(q,s.pool):[],selected:-1};
+  s.current={chosen:[],editHistory:[],builderActive:null,builderAnnouncement:"",order,result:null,revealed:false,options:q.kind==="cloze"?interactiveClozeOptions(q,s.pool):q.options?shuffle(q.options):[],selected:-1,pairOrder:q.pairs?shuffle(q.pairs.map((_,i)=>i)):[],pairMatched:[],pairLeft:-1,pairWrong:-1,pairErrors:0,found:false,wrongSpot:-1,hadMistake:false};
 }
 function interactiveClozeOptions(q,pool){
   const target=q.tokens[q.missing],seen=new Set([blankNorm(target[2])]),wrong=[];
@@ -2031,7 +2241,7 @@ function interactiveModelMatch(q,chosen){
 function recordInteractive(correct){
   const s=interactiveSession,q=s?.queue[s.index],c=s?.current;
   if(!q||!c||c.result!==null)return;
-  c.result=Boolean(correct);s.answered++;if(correct)s.correct++;
+  c.result=Boolean(correct);s.answered++;if(correct)s.correct++;(s.results??=[])[s.index]={kind:q.kind,correct:Boolean(correct)};
   const prev=interactiveRecords[q.recordKey]||{},days=correct?Math.max(1,Math.min(30,(prev.interval||0)*2)):0.01;
   interactiveRecords[q.recordKey]={attempts:(prev.attempts||0)+1,correct:(prev.correct||0)+Number(correct),last:correct?"known":"review",interval:days,due:Date.now()+days*86400000};
   if(q.word){
@@ -2053,8 +2263,8 @@ function recordInteractive(correct){
 }
 function nextInteractive(skip=false){
   const s=interactiveSession;if(!s)return;
-  if(skip&&s.current?.result===null)s.skipped++;
-  s.index++;prepareInteractive();render();window.scrollTo(0,0);
+  if(skip&&s.current?.result===null){s.skipped++;(s.results??=[])[s.index]={kind:s.queue[s.index].kind,correct:false,skipped:true}}
+  s.index++;if(s.mode==="exam"&&s.index===s.queue.length)persistExam(s);prepareInteractive();render();window.scrollTo(0,0);
 }
 function interactiveScopeSelect(){
   const select=el("select","full interactive-scope");
@@ -2092,7 +2302,7 @@ function interactivePage(){
     interactiveTile("cloze","?","Choose the word or grammar form that fits."),
     interactiveTile("transform","↔","Change tense and positive / negative forms."),
     interactiveTile("conversation","◌","Answer model questions in Japanese."));
-  main.append(modes,smartReviewCard(),realLifeCard());
+  main.append(modes,advancedPracticeCard(),smartReviewCard(),realLifeCard());
   if(interactiveBack==="lesson")main.append(btn("← Back to lesson",()=>nav("lesson"),"full"));
 }
 function interactiveBackBar(){
@@ -2271,6 +2481,7 @@ function interactiveRound(){
   main.append(interactiveBackBar());
   header(interactiveLabels[s.mode],s.mode==="daily"?"Your mixed practice round.":s.mode==="smart"?"Previously missed or due items first.":s.mode==="real-life"?"Practical model conversations.":"Practice at your own pace.");
   if(!q){
+    if(s.mode==="exam"&&s.queue.length){renderExamSummary(s);return}
     const empty=s.queue.length===0;
     main.append(add(card(el("h2","",empty?"No suitable questions":"Round complete"),
       para(empty?(s.mode==="smart"?"No difficult or due items right now. You can study today’s round instead.":"Choose another lesson.") :s.correct+" / "+s.answered+" correct"+(s.skipped?" · "+s.skipped+" skipped":"")),
@@ -2288,7 +2499,10 @@ function interactiveRound(){
       box.append(el("h2","",q.word.en));
       if(c.result===null)box.append(actions(btn("○ Review",()=>finish(false),"interactive-review"),btn("✓ I know it",()=>finish(true),"interactive-know")));
     }else box.append(btn("Reveal meaning",()=>{c.revealed=true;render()},"primary full"));
+  }else if(["compare","pairs","mistake","exam-word"].includes(q.kind)){
+    renderAdvancedQuestion(q,c,box,finish);
   }else if(q.kind==="builder"||q.kind==="conversation"){
+    if(q.simulator&&s.mode==="simulator")simulatorHistory(s,box);
     if(q.scene)box.append(el("small","eyebrow",sceneNames[q.scene]));
     if(q.question)box.append(el("small","eyebrow","Question"),sentenceLine(q.question,null,false),englishReveal(q.question.en));
     box.append(el("small","eyebrow",q.question?"Build the model response":"Say in Japanese"),el("h2","interactive-prompt",q.sentence.en));
@@ -2314,7 +2528,7 @@ function interactiveRound(){
   }
   if(c.result!==null){
     const feedback=add(el("div","interactive-feedback "+(c.result?"correct":"review")),el("strong","",c.result?"✓ Correct!":"○ Review this again"));
-    if(q.kind!=="word"){
+    if(["compare","pairs","mistake","exam-word"].includes(q.kind)){advancedFeedback(q,c,feedback)}else if(q.kind!=="word"){
       if(!c.result&&(q.kind==="builder"||q.kind==="conversation"))feedback.append(para("This is the lesson's model order. Other Japanese word orders can also be valid.",""));
       feedback.append(sentenceLine({...q.sentence,tokens:q.tokens},null,false));
     }
@@ -2361,8 +2575,9 @@ function restoreProgressBackup(pack){
     const merged={answered:Math.max(old.answered||0,v.answered),correct:Math.max(old.correct||0,v.correct),dailyAnswered:Math.max(old.dailyAnswered||0,v.dailyAnswered)};
     if(!Object.hasOwn(interactiveStats,k)||Object.keys(merged).some(f=>merged[f]!==old[f])){interactiveStats[k]=merged;added++}
   }
+  for(const [k,v] of fields("examResults"))if(/^\d+$/.test(k)&&findLesson(k)&&v&&[v.best,v.last,v.attempts,v.total,v.lastAt].every(nonnegative)&&v.best<=100&&v.last<=v.best&&v.total>0){const old=examResults[k]||{};const merged={...(old.lastAt>v.lastAt?old:{last:v.last,total:v.total,lastAt:v.lastAt}),best:Math.max(old.best||0,v.best),attempts:Math.max(old.attempts||0,v.attempts)};if(Object.keys(merged).some(f=>merged[f]!==old[f])){examResults[k]=merged;added++}}
   let ok=true;
-  for(const [k,obj] of [["nb.known",known],["nb.studyResults",studyResults],["nb.interactiveRecords",interactiveRecords],["nb.interactiveStats",interactiveStats],["nb.reviewRecords",reviewRecords]])if(!save(k,obj))ok=false;
+  for(const [k,obj] of [["nb.known",known],["nb.studyResults",studyResults],["nb.interactiveRecords",interactiveRecords],["nb.interactiveStats",interactiveStats],["nb.reviewRecords",reviewRecords],["nb.examResults",examResults]])if(!save(k,obj))ok=false;
   if(!ok)throw Error("Some data could not be saved. Keep your backup file and free device storage before retrying.");
   return added;
 }
@@ -2373,7 +2588,7 @@ function chooseProgressBackup(){
   input.addEventListener("cancel",()=>input.remove());input.click();
 }
 
-function settings(){header("Settings","Your device, your study data.");let p=progress(lessons);main.append(card(el("h3","","Study progress"),para(p.learned+" / "+p.words+" words · "+p.slearned+" / "+p.sentences+" sentences"),bar(p.learned,p.words),btn("Export progress",()=>{let blob=new Blob([JSON.stringify({format:"nihongo-progress-v1",known,studyResults,interactiveRecords,interactiveStats,reviewRecords},null,2)],{type:"application/json"});let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="Nihongo_Progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},"full"),btn("Import progress backup",chooseProgressBackup,"full"),para("Merge a previous backup without removing existing progress.","muted")));let box=card(el("h3","","Lessons"),para("Import additional packs to add new lessons or replace existing lesson IDs. Your learned words and sentences stay marked.","muted"),btn("Import lesson pack",()=>fileInput.click(),"primary full"));main.append(box,card(el("h3","","Display"),btn(prefs.romaji?"Hide rōmaji":"Show rōmaji",()=>{prefs.romaji=!prefs.romaji;storePrefs();render()},"full")),card(el("h3","","Install on your phone"),para("iPhone: open in Safari, tap Share, then Add to Home Screen. Android: open in Chrome, tap the menu, then Install app or Add to Home screen."),para("Study packs and progress are stored locally in this browser or installed app. Import after installation if the browser and installed app use separate storage. Keep your downloaded pack as a backup. After the first successful download, the lesson library can open offline. PDFs are saved separately on this device when downloaded.","notice")),card(el("h3","","Offline PDFs"),para("Download the lesson PDFs once while connected to Wi-Fi. Study cards and exercises are already stored separately.","muted"),btn("Download all PDFs",downloadOfflinePdfs,"full"),para(offlinePdfStatus,"muted")),card(el("h3","","App updates"),para("Updates are checked automatically when you open or return to the app. Your study progress stays on this device.","muted"),btn("Check for updates",async()=>{lastUpdateCheck=0;await checkAppUpdate();if(!reloadPending){notice="Update check requested. New versions install automatically when available.";render()}},"full")),para("Nihongo Benkyo · v3.4.0","muted"))}
+function settings(){header("Settings","Your device, your study data.");let p=progress(lessons);main.append(card(el("h3","","Study progress"),para(p.learned+" / "+p.words+" words · "+p.slearned+" / "+p.sentences+" sentences"),bar(p.learned,p.words),btn("Export progress",()=>{let blob=new Blob([JSON.stringify({format:"nihongo-progress-v1",known,studyResults,interactiveRecords,interactiveStats,reviewRecords,examResults},null,2)],{type:"application/json"});let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="Nihongo_Progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},"full"),btn("Import progress backup",chooseProgressBackup,"full"),para("Merge a previous backup without removing existing progress.","muted")));let box=card(el("h3","","Lessons"),para("Import additional packs to add new lessons or replace existing lesson IDs. Your learned words and sentences stay marked.","muted"),btn("Import lesson pack",()=>fileInput.click(),"primary full"));main.append(box,card(el("h3","","Display"),btn(prefs.romaji?"Hide rōmaji":"Show rōmaji",()=>{prefs.romaji=!prefs.romaji;storePrefs();render()},"full")),card(el("h3","","Install on your phone"),para("iPhone: open in Safari, tap Share, then Add to Home Screen. Android: open in Chrome, tap the menu, then Install app or Add to Home screen."),para("Study packs and progress are stored locally in this browser or installed app. Import after installation if the browser and installed app use separate storage. Keep your downloaded pack as a backup. After the first successful download, the lesson library can open offline. PDFs are saved separately on this device when downloaded.","notice")),card(el("h3","","Offline PDFs"),para("Download the lesson PDFs once while connected to Wi-Fi. Study cards and exercises are already stored separately.","muted"),btn("Download all PDFs",downloadOfflinePdfs,"full"),para(offlinePdfStatus,"muted")),card(el("h3","","App updates"),para("Updates are checked automatically when you open or return to the app. Your study progress stays on this device.","muted"),btn("Check for updates",async()=>{lastUpdateCheck=0;await checkAppUpdate();if(!reloadPending){notice="Update check requested. New versions install automatically when available.";render()}},"full")),para("Nihongo Benkyo · v3.5.0","muted"))}
 function render(){main.replaceChildren();for(const b of document.querySelectorAll("nav button")){if(b.dataset.view===(["reader","lesson","notes","words","sentences","grammar"].includes(view)?"lessons":["practice","blanks"].includes(view)?"review":view))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}if(notice){let c=card(para(notice));if(!busy)c.append(btn("Dismiss",()=>{notice="";render()}));main.append(c)}if(view==="progress"||view==="home")progressPage();else if(view==="lessons")lessonLibrary();else if(view==="lesson")lessonPage();else if(view==="notes")notesPage();else if(view==="grammar")grammarPage();else if(view==="review")reviewPage();else if(view==="reader")reader();else if(view==="words"||view==="sentences")study(view);else if(view==="practice")practice();else if(view==="blanks")fillBlanks();else if(view==="interactive")interactivePage();else settings()}
 for(const b of document.querySelectorAll("nav button"))b.onclick=()=>b.dataset.view==="interactive"?openInteractive(interactiveScope):nav(b.dataset.view);$("#settings-top")?.addEventListener("click",()=>nav("settings"));
 $("#settings-top")?.before(sentenceSizeControl());

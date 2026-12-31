@@ -616,3 +616,19 @@ nav button{max-width:170px}
 .advanced-day strong,.advanced-day small{font-size:.72rem}
 .advanced-day-bar{width: min(100%,28px);height:72px;border-radius:8px;background:var(--soft);display:flex;align-items:end;overflow:hidden}
 .advanced-day-bar i{width:100%;background:var(--accent);border-radius:8px 8px 0 0}
+
+/* Skills & challenges: uses the original study palette and token shapes. */
+.advanced-mode{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:6px 0;padding:12px;min-height:66px}
+.advanced-mode strong,.advanced-mode small{display:block;line-height:1.35}
+.advanced-mode-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:#e3eedb;color:#244d36;font-size:24px;font-weight:bold}
+.advanced-mode-icon.pairs{background:#dbeaf2;color:#315267}.advanced-mode-icon.mistake{background:#f4ded3;color:#8a4337}
+.pair-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:12px 0}
+.pair-column{display:grid;grid-auto-rows:minmax(80px,1fr);gap:9px;min-width:0}
+.pair-button{display:flex;align-items:center;justify-content:center;min-width:0;min-height:80px;padding:8px;white-space:normal;overflow-wrap:anywhere;text-align:center}
+.pair-button .token-pair{max-width:100%;min-width:0}.pair-button .roman-token{white-space:normal;overflow-wrap:anywhere}
+.pair-button.selected{outline:3px solid #7f9eb3;outline-offset:-3px}
+.pair-button.matched{background:#dcebdc;color:#234e32;opacity:.8;border-color:#8cbb92}.pair-button.bad,.mistake-token.bad{border:2px solid #c66c60;background:#f4ded3;color:#793b31}
+.mistake-token{padding:4px;border:1px solid transparent;min-height:44px;background:transparent;max-width:100%}
+.sim-history{border:1px solid var(--line,#ded6c4);border-radius:12px;padding:10px;margin:8px 0}.sim-history summary{cursor:pointer;line-height:1.4}
+.sim-bubble{background:#dce8ec;color:#273e44;padding:12px;border-radius:14px 14px 14px 3px;margin:8px 12px 8px 0}.sim-bubble.reply{background:#e1ead7;color:#294732;margin:8px 0 8px 12px;border-radius:14px 14px 3px 14px}
+.exam-score{font-size:clamp(2.5rem,12vw,4rem);font-weight:800;text-align:center;margin:12px 0}
