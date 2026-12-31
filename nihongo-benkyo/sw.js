@@ -1,6 +1,6 @@
-// Nihongo Benkyo 3.3.70: atomic shell updates, cache-first study, on-demand PDFs.
-const CACHE='nihongo-benkyo-v101';
-const PDF_CACHE='nihongo-benkyo-pdfs-v93';
+// Benkyo Pro 1.0.0: atomic shell updates, cache-first study, on-demand PDFs.
+const CACHE='benkyo-pro-v1';
+const PDF_CACHE='benkyo-pro-pdfs-v1';
 const SCOPE=new URL(self.registration.scope);
 const url=path=>new URL(path,SCOPE).href;
 const CORE=['./','./index.html','./app.js','./style.css','./manifest.webmanifest','./icon.svg','./apple-touch-icon.png','./lessons.json'];
@@ -47,7 +47,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
   // re-downloading them or mixing old JavaScript with the new shell.
   try{
     const pdfCache=await caches.open(PDF_CACHE);
-    for(const key of keys.filter(k=>k.startsWith('nihongo-benkyo-')&&k!==CACHE&&k!==PDF_CACHE)){
+    for(const key of keys.filter(k=>k.startsWith('benkyo-pro-')&&k!==CACHE&&k!==PDF_CACHE)){
       const old=await caches.open(key);
       for(const path of PDFS){
         if(await pdfCache.match(path))continue;
@@ -56,7 +56,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
       }
     }
   }catch(error){/* Cache quota must not stop the new shell from activating. */}
-  await Promise.all(keys.filter(k=>k.startsWith('nihongo-benkyo-')&&k!==CACHE&&k!==PDF_CACHE).map(k=>caches.delete(k)));
+  await Promise.all(keys.filter(k=>k.startsWith('benkyo-pro-')&&k!==CACHE&&k!==PDF_CACHE).map(k=>caches.delete(k)));
   await self.clients.claim();
 })()));
 let pdfDownload=null;
