@@ -1,6 +1,6 @@
 # Benkyo Pro
 
-A mobile-first Japanese study app, redesigned from Nihongo Benkyo. This branch is a separate edition; it does not change the existing Cloudflare production branch.
+A mobile-first Japanese study app, redesigned from Nihongo Benkyo. This branch is the source of the separate Pro edition. The private Cloudflare deployment can serve it under /pro/ alongside the unchanged original edition.
 
 ## Study
 - Start a guided 12-question study round from any of the 20 lessons: Words, Understand, Practice, Build.
@@ -8,7 +8,7 @@ A mobile-first Japanese study app, redesigned from Nihongo Benkyo. This branch i
 - Use the Builder for daily practice, tap/drag sentence ordering, blanks, conjugation and conversations.
 - Review difficult items and inspect weekly practice and mastery.
 
-All application resources and curriculum are local-first. After the first successful load on HTTPS (or localhost), the service worker caches the app and lesson pack; the PDFs can be downloaded separately. Progress is stored locally, and Settings supports exporting and merging progress JSON files from either edition. A different deployment origin will have separate browser storage.
+All application resources and curriculum are local-first. After the first successful load on HTTPS (or localhost), the service worker caches the app and lesson pack; the PDFs can be downloaded separately. Progress is stored locally, and Settings supports exporting and merging progress JSON files from either edition. Pro has its own local storage namespace, lesson database, service-worker cache and app scope, so the original edition stays untouched even when served on the same origin. To transfer study progress, export it from the original edition and import it in Pro.
 
 ## Local use
 From the repository root, serve the app with a local HTTP server:

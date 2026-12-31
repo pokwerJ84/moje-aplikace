@@ -2,8 +2,8 @@
 const $=s=>document.querySelector(s), main=$("#main"), fileInput=$("#import"), pdfInput=$("#pdfimport");
 const labels={noun:"Noun",verb:"Verb",suruverb:"Suru verb",adj:"I-adjective",na:"Na-adjective",time:"Time / number",suru:"Suru noun",adv:"Adverb",end:"Ending",part:"Particle",phrase:"Expression"};
 const defaults={view:"lessons",scope:"all",romaji:true,english:true,theme:"light",practiceType:"words",direction:"jp",mode:"flash",onlyNew:false,sentenceSize:"big"};
-const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
-const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem("benkyo-pro:"+k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem("benkyo-pro:"+k,JSON.stringify(v));return true}catch{return false}};
 let prefs={...defaults,...load("nb.prefs",{})},known=load("nb.known",{}),lessons=[],db=null,view="lessons",search="",index=0,deck=[],flipped=false,selected=-1,choices=[],score=0,attempts=0,readerId=0,pageIndex=0,pdfURL="",pdfTarget=0,notice="",busy=false;
 const replacedSentences={
   "ヤルダです":"田中です",
@@ -233,7 +233,7 @@ function chooseScope(id){prefs.scope=String(id);storePrefs();search="";resetDeck
 function nav(to){view=to;if(reloadPending&&to!=="practice"&&to!=="reader"&&to!=="blanks"&&to!=="review"&&to!=="interactive"&&!busy){location.reload();return;}search="";if(to==="grammar")grammarTab="lesson";if(to==="practice")resetDeck();if(to==="blanks")resetBlanks();if(to!=="reader"&&pdfURL){URL.revokeObjectURL(pdfURL);pdfURL=""}render();window.scrollTo(0,0)}
 let readerBackView="lessons";
 function openReader(id){readerBackView=view==="notes"?"notes":"lessons";readerId=id;pageIndex=0;view="reader";render();window.scrollTo(0,0)}
-function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open("nihongo-benkyo-local-v1",1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("lessons"))r.result.createObjectStore("lessons",{keyPath:"id"})};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open("benkyo-pro-local-v1",1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("lessons"))r.result.createObjectStore("lessons",{keyPath:"id"})};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 function readDB(){return new Promise((resolve,reject)=>{let r=db.transaction("lessons").objectStore("lessons").getAll();r.onsuccess=()=>resolve(r.result.sort((a,b)=>a.id-b.id));r.onerror=()=>reject(r.error)})}
 function resolveLessonPack(pack){
   if(pack.format!=="nihongo-benkyo-pack-v1"||!Array.isArray(pack.lessons)||!pack.lessons.length){
