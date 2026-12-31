@@ -2650,7 +2650,7 @@ function chooseProgressBackup(){
   input.addEventListener("cancel",()=>input.remove());input.click();
 }
 
-function settings(){header("Settings","Your device, your study data.");let p=progress(lessons);main.append(card(el("h3","","Study progress"),para(p.learned+" / "+p.words+" words · "+p.slearned+" / "+p.sentences+" sentences"),bar(p.learned,p.words),btn("Export progress",()=>{let blob=new Blob([JSON.stringify({format:"nihongo-progress-v1",known,studyResults,interactiveRecords,interactiveStats,reviewRecords,examResults},null,2)],{type:"application/json"});let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="Nihongo_Progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},"full"),btn("Import progress backup",chooseProgressBackup,"full"),para("Merge a previous backup without removing existing progress.","muted")));let box=card(el("h3","","Lessons"),para("Import additional packs to add new lessons or replace existing lesson IDs. Your learned words and sentences stay marked.","muted"),btn("Import lesson pack",()=>fileInput.click(),"primary full"));main.append(box,card(el("h3","","Display"),btn(prefs.romaji?"Hide rōmaji":"Show rōmaji",()=>{prefs.romaji=!prefs.romaji;storePrefs();render()},"full")),card(el("h3","","Install on your phone"),para("iPhone: open in Safari, tap Share, then Add to Home Screen. Android: open in Chrome, tap the menu, then Install app or Add to Home screen."),para("Study packs and progress are stored locally in this browser or installed app. Import after installation if the browser and installed app use separate storage. Keep your downloaded pack as a backup. After the first successful download, the lesson library can open offline. PDFs are saved separately on this device when downloaded.","notice")),card(el("h3","","Offline PDFs"),para("Download the lesson PDFs once while connected to Wi-Fi. Study cards and exercises are already stored separately.","muted"),btn("Download all PDFs",downloadOfflinePdfs,"full"),para(offlinePdfStatus,"muted")),card(el("h3","","App updates"),para("Updates are checked automatically when you open or return to the app. Your study progress stays on this device.","muted"),btn("Check for updates",async()=>{lastUpdateCheck=0;await checkAppUpdate();if(!reloadPending){notice="Update check requested. New versions install automatically when available.";render()}},"full")),para("Nihongo Benkyo · v3.5.4","muted"))}
+function settings(){header("Settings","Your device, your study data.");let p=progress(lessons);main.append(card(el("h3","","Study progress"),para(p.learned+" / "+p.words+" words · "+p.slearned+" / "+p.sentences+" sentences"),bar(p.learned,p.words),btn("Export progress",()=>{let blob=new Blob([JSON.stringify({format:"nihongo-progress-v1",known,studyResults,interactiveRecords,interactiveStats,reviewRecords,examResults},null,2)],{type:"application/json"});let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="Nihongo_Progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},"full"),btn("Import progress backup",chooseProgressBackup,"full"),para("Merge a previous backup without removing existing progress.","muted")));let box=card(el("h3","","Lessons"),para("Import additional packs to add new lessons or replace existing lesson IDs. Your learned words and sentences stay marked.","muted"),btn("Import lesson pack",()=>fileInput.click(),"primary full"));main.append(box,card(el("h3","","Display"),btn(prefs.romaji?"Hide rōmaji":"Show rōmaji",()=>{prefs.romaji=!prefs.romaji;storePrefs();render()},"full")),card(el("h3","","Install on your phone"),para("iPhone: open in Safari, tap Share, then Add to Home Screen. Android: open in Chrome, tap the menu, then Install app or Add to Home screen."),para("Study packs and progress are stored locally in this browser or installed app. Import after installation if the browser and installed app use separate storage. Keep your downloaded pack as a backup. After the first successful download, the lesson library can open offline. PDFs are saved separately on this device when downloaded.","notice")),card(el("h3","","Offline PDFs"),para("Download the lesson PDFs once while connected to Wi-Fi. Study cards and exercises are already stored separately.","muted"),btn("Download all PDFs",downloadOfflinePdfs,"full"),para(offlinePdfStatus,"muted")),updateSettingsCard(),para("Nihongo Benkyo · v"+APP_VERSION+"","muted"))}
 function render(){main.replaceChildren();for(const b of document.querySelectorAll("nav button")){if(b.dataset.view===(["reader","lesson","notes","words","sentences","grammar"].includes(view)?"lessons":["practice","blanks"].includes(view)?"review":view))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}if(notice){let c=card(para(notice));if(!busy)c.append(btn("Dismiss",()=>{notice="";render()}));main.append(c)}if(view==="progress"||view==="home")progressPage();else if(view==="lessons")lessonLibrary();else if(view==="lesson")lessonPage();else if(view==="notes")notesPage();else if(view==="grammar")grammarPage();else if(view==="review")reviewPage();else if(view==="reader")reader();else if(view==="words"||view==="sentences")study(view);else if(view==="practice")practice();else if(view==="blanks")fillBlanks();else if(view==="interactive")interactivePage();else settings()}
 for(const b of document.querySelectorAll("nav button"))b.onclick=()=>b.dataset.view==="interactive"?openInteractive(interactiveScope):nav(b.dataset.view);$("#settings-top")?.addEventListener("click",()=>nav("settings"));
 $("#settings-top")?.before(sentenceSizeControl());
@@ -2702,11 +2702,114 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState!==
 // Check installed PWA updates on launch, resume, reconnect and periodically.
 let offlinePdfStatus="";
 async function downloadOfflinePdfs(){if(!navigator.serviceWorker?.controller){offlinePdfStatus="Open the app once while connected, then try again.";render();return}if(offlinePdfStatus.startsWith("Downloading"))return;offlinePdfStatus="Downloading PDFs…";render();const channel=new MessageChannel();let timer=setTimeout(()=>{offlinePdfStatus="Download interrupted. Try again on Wi-Fi.";if(view==="settings")render();channel.port1.close()},240000);channel.port1.onmessage=({data})=>{if(data?.type!=="PDF_PROGRESS")return;offlinePdfStatus=data.done?`${data.saved} / ${data.total} PDFs available offline${data.saved===data.total?".":". Retry to download the rest."}`:`Downloading PDFs… ${data.saved} / ${data.total}`;if(view==="settings")render();if(data.done){clearTimeout(timer);channel.port1.close()}};navigator.serviceWorker.controller.postMessage({type:"CACHE_PDFS"},[channel.port2])}
+const APP_VERSION="3.5.5";
 let updateRegistration=null, lastUpdateCheck=0, updateBusy=false, reloadPending=false, hadController=!!navigator.serviceWorker?.controller, updateTimer=null;
-function applyPendingUpdate(){if(!reloadPending||document.visibilityState==="hidden"||busy||view==="practice"||view==="reader"||view==="blanks"||view==="review"||view==="interactive")return;reloadPending=false;location.reload()}
-function offerUpdate(){reloadPending=true;if(document.visibilityState==="hidden")return;if(busy||view==="practice"||view==="reader"||view==="blanks"||view==="review"||view==="interactive"){let n=document.getElementById("update-notice");if(!n){n=el("div","update-notice");n.id="update-notice";n.setAttribute("role","status");n.append(el("span","","New version ready"),btn("Update now",()=>location.reload(),"primary"));document.body.append(n)}}else applyPendingUpdate()}
-async function checkAppUpdate(){if(updateBusy||!updateRegistration||!navigator.onLine||Date.now()-lastUpdateCheck<30000)return;lastUpdateCheck=Date.now();updateBusy=true;try{await updateRegistration.update();if(updateRegistration.waiting)updateRegistration.waiting.postMessage({type:"SKIP_WAITING"})}catch(e){}finally{updateBusy=false}}
-async function initUpdates(){if(!("serviceWorker" in navigator))return;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController)offerUpdate();hadController=true});try{updateRegistration=await navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"});await checkAppUpdate();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){applyPendingUpdate();checkAppUpdate()}});window.addEventListener("pageshow",checkAppUpdate);window.addEventListener("focus",checkAppUpdate);window.addEventListener("online",checkAppUpdate);updateTimer=setInterval(()=>{if(document.visibilityState==="visible")checkAppUpdate()},60000)}catch(e){}}
+let updateStatus="Automatic checks are enabled.",updateRecovery=false,observedWorker=null,updateRetryTimer=null,updateInitializing=false,updateListenerAdded=false;
+function setUpdateStatus(message,recovery=false){
+  updateStatus=message;updateRecovery=recovery;
+  const status=document.getElementById("update-status");if(status)status.textContent=message;
+  const link=document.getElementById("update-recovery");if(link)link.hidden=!recovery;
+}
+function updateSettingsCard(){
+  const status=para(updateStatus,"muted");status.id="update-status";status.setAttribute("role","status");
+  const recovery=el("a","button full","Reconnect & update");recovery.id="update-recovery";recovery.href="./update.html";recovery.hidden=!updateRecovery;
+  return card(el("h3","","App updates"),para("The app checks for updates when you open it, return to it or reconnect. Your saved progress is preserved.","muted"),
+    status,btn("Check for updates",()=>checkAppUpdate(true),"full"),recovery);
+}
+function updateUnsafe(){return busy||["practice","reader","blanks","review","interactive"].includes(view)}
+function applyPendingUpdate(){
+  if(!reloadPending||document.visibilityState==="hidden"||updateUnsafe())return;
+  reloadPending=false;location.reload();
+}
+function offerUpdate(){
+  reloadPending=true;setUpdateStatus("New version ready.");
+  if(document.visibilityState==="hidden")return;
+  if(updateUnsafe()){
+    let n=document.getElementById("update-notice");
+    if(!n){n=el("div","update-notice");n.id="update-notice";n.setAttribute("role","status");n.append(el("span","","New version ready"),btn("Update now",()=>location.reload(),"primary"));document.body.append(n)}
+  }else applyPendingUpdate();
+}
+function askWorkerVersion(worker,timeout=1400){
+  if(!worker||typeof MessageChannel==="undefined")return Promise.resolve(null);
+  return new Promise(resolve=>{
+    const channel=new MessageChannel();
+    const timer=setTimeout(()=>{channel.port1.close();resolve(null)},timeout);
+    channel.port1.onmessage=({data})=>{clearTimeout(timer);channel.port1.close();resolve(typeof data?.version==="string"?data.version:null)};
+    try{worker.postMessage({type:"GET_VERSION"},[channel.port2])}catch(e){clearTimeout(timer);channel.port1.close();resolve(null)}
+  });
+}
+async function checkController(changed=false){
+  const controller=navigator.serviceWorker?.controller;
+  if(!controller)return;
+  const version=await askWorkerVersion(controller);
+  if(controller!==navigator.serviceWorker?.controller)return;
+  if(version&&version!==APP_VERSION){offerUpdate();return}
+  // Older worker versions cannot respond, but a changed controller still means
+  // an update was installed. Do not reload when control is obtained initially.
+  if(changed&&!version&&hadController)offerUpdate();
+  hadController=true;
+}
+function watchInstalling(worker){
+  if(!worker||observedWorker===worker)return;
+  observedWorker=worker;
+  const state=()=>{
+    if(worker.state==="installing")setUpdateStatus("Downloading the update…");
+    if(worker.state==="installed"){setUpdateStatus("Update downloaded. Finishing installation…");try{worker.postMessage({type:"SKIP_WAITING"})}catch(e){}}
+    if(worker.state==="activated")checkController();
+    if(worker.state==="redundant"&&worker!==updateRegistration?.active)setUpdateStatus("Update could not finish. The saved version still works. Try again when connected.",true);
+  };
+  worker.addEventListener("statechange",state);state();
+}
+async function serverVersion(){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+  try{
+    const response=await fetch("./version.json?check="+Date.now(),{cache:"no-store",credentials:"same-origin",redirect:"manual",signal:controller.signal});
+    if(response.type==="opaqueredirect"||response.redirected||[401,403].includes(response.status)||/text\/html/i.test(response.headers.get("content-type")||""))throw Error("auth");
+    if(!response.ok)throw Error("network");
+    const data=await response.json();
+    if(!/^\d+\.\d+\.\d+$/.test(data.version))throw Error("version");
+    return data.version;
+  }finally{clearTimeout(timer)}
+}
+async function checkAppUpdate(force=false){
+  if(!updateRegistration){if(force)await initUpdates();return}
+  if(updateBusy||(!force&&Date.now()-lastUpdateCheck<15000))return;
+  lastUpdateCheck=Date.now();updateBusy=true;
+  try{
+    if(force)setUpdateStatus("Checking for updates…");
+    await checkController();if(reloadPending)return;
+    // Check and update independently: a metadata error must not prevent
+    // Safari's native worker update algorithm from running.
+    const metadata=serverVersion().then(version=>({version}),error=>({error}));
+    let workerError=null;
+    try{await updateRegistration.update()}catch(e){workerError=e}
+    watchInstalling(updateRegistration.installing);
+    if(updateRegistration.waiting){watchInstalling(updateRegistration.waiting);updateRegistration.waiting.postMessage({type:"SKIP_WAITING"})}
+    const result=await metadata;
+    if(reloadPending)return;
+    await checkController();if(reloadPending)return;
+    if(updateRegistration.installing||updateRegistration.waiting){setUpdateStatus("Downloading or installing the update…");return}
+    if(result.error?.message==="auth"){setUpdateStatus("Sign-in may have expired. Reconnect to check for updates. Your offline lessons still work.",true);return}
+    if(workerError||result.error){setUpdateStatus("Could not check for updates. The saved version still works; retry when connected.",true);return}
+    if(result.version===APP_VERSION){setUpdateStatus("App is up to date · v"+APP_VERSION);return}
+    setUpdateStatus("Version "+result.version+" is available. Retrying the download…",true);
+    clearTimeout(updateRetryTimer);updateRetryTimer=setTimeout(()=>{if(document.visibilityState!=="hidden")checkAppUpdate(true)},20000);
+  }finally{updateBusy=false}
+}
+async function initUpdates(){
+  if(!navigator.serviceWorker||updateInitializing||updateRegistration)return;
+  updateInitializing=true;
+  if(!updateListenerAdded){navigator.serviceWorker.addEventListener("controllerchange",()=>checkController(true));updateListenerAdded=true}
+  try{
+    updateRegistration=await navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"});
+    updateRegistration.addEventListener("updatefound",()=>watchInstalling(updateRegistration.installing));
+    watchInstalling(updateRegistration.installing);
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){if(reloadPending)offerUpdate();else checkAppUpdate(true)}});
+    for(const name of ["pageshow","focus","online"])window.addEventListener(name,()=>checkAppUpdate(true));
+    updateTimer=setInterval(()=>{if(document.visibilityState!=="hidden")checkAppUpdate()},30000);
+    checkAppUpdate(true);
+  }catch(e){setUpdateStatus("Automatic update could not start. Reconnect and try again.",true)}finally{updateInitializing=false}
+}
 
 // Show the device's existing lesson library before doing any network work.
 const LESSON_PACK_VERSION="3.3.67";

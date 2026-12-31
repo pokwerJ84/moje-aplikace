@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Update Nihongo Benkyo</title><meta name="theme-color" content="#704833"><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#f8f3e7;color:#442c20;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:grid;place-items:center;padding:24px}main{max-width:460px;width:100%;background:#fffdf8;border:1px solid #e3d4bd;border-radius:20px;padding:24px}h1{margin-top:0;font-size:25px}button,a{display:block;width:100%;padding:12px;border:1px solid #e3d4bd;border-radius:12px;text-align:center;font:inherit;margin-top:12px;color:#442c20;text-decoration:none}button{background:#704833;color:white}button:disabled{opacity:.65}p{margin:12px 0}
+</style></head><body><main><h1>Update Nihongo Benkyo</h1><p id="status" role="status" aria-live="polite">Connecting to the update server…</p><p>Your saved progress, lessons and offline PDFs will not be deleted.</p><button id="retry" disabled>Retry update</button><a href="./">Return to app</a></main>
+<script>
+const status=document.getElementById("status"),retry=document.getElementById("retry");let running=false;
+function tell(message){status.textContent=message}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+function versionOf(worker){return new Promise(resolve=>{if(!worker)return resolve(null);const channel=new MessageChannel(),timeout=setTimeout(()=>{channel.port1.close();resolve(null)},1000);channel.port1.onmessage=e=>{clearTimeout(timeout);channel.port1.close();resolve(e.data?.version||null)};try{worker.postMessage({type:"GET_VERSION"},[channel.port2])}catch(e){clearTimeout(timeout);channel.port1.close();resolve(null)}})}
+async function update(){
+ if(running)return;running=true;retry.disabled=true;
+ try{
+  if(!navigator.serviceWorker)throw Error("Updates are unavailable in this browser.");
+  tell("Checking the latest version…");
+  const response=await fetch("./version.json?check="+Date.now(),{cache:"no-store",credentials:"same-origin"});
+  if(!response.ok||response.redirected||!response.headers.get("content-type")?.includes("json"))throw Error("Sign in again or check your connection.");
+  const {version}=await response.json();
+  if(!/^\d+\.\d+\.\d+$/.test(version))throw Error("Could not verify the latest version.");
+  const registration=await navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"});
+  tell("Preparing version "+version+"…");
+  registration.update().catch(()=>{});
+  const deadline=Date.now()+110000;
+  while(Date.now()<deadline){
+   if(registration.waiting)registration.waiting.postMessage({type:"SKIP_WAITING"});
+   if(await versionOf(navigator.serviceWorker.controller)===version){tell("Update complete · v"+version);location.replace("./");return}
+   await sleep(1500);
+  }
+  throw Error("The download did not finish. The existing offline version is still safe. Please retry on Wi-Fi.");
+ }catch(e){tell(e.message||"Update failed. Please retry when connected.");retry.disabled=false}
+ finally{running=false}
+}
+retry.addEventListener("click",update);update();
+</script></body></html>

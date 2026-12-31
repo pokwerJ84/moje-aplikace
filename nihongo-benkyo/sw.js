@@ -1,5 +1,6 @@
-// Nihongo Benkyo 3.5.4: atomic shell updates, cache-first study, on-demand PDFs.
-const CACHE='nihongo-benkyo-v107';
+// Nihongo Benkyo 3.5.5: atomic shell updates, cache-first study, on-demand PDFs.
+const CACHE='nihongo-benkyo-v108';
+const VERSION='3.5.5';
 const PDF_CACHE='nihongo-benkyo-pdfs-v93';
 const SCOPE=new URL(self.registration.scope);
 const url=path=>new URL(path,SCOPE).href;
@@ -20,10 +21,11 @@ function valid(response, path){
   if(path.endsWith('.webmanifest'))return /json|manifest/i.test(type);
   return /text\/html/i.test(type);
 }
-async function fetchComplete(path,timeout=40000){
+async function fetchComplete(path,timeout=40000,build=false){
   const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),timeout);
   try{
-    const response=await fetch(path,{cache:'reload',credentials:'same-origin',redirect:'error',signal:controller.signal});
+    const target=build?path+'?nb-build='+VERSION:path;
+    const response=await fetch(target,{cache:'no-store',credentials:'same-origin',redirect:'error',signal:controller.signal});
     if(!valid(response,path))throw Error('Invalid resource: '+path);
     // Complete the body before declaring this version ready.
     const bytes=await response.arrayBuffer();
@@ -32,12 +34,51 @@ async function fetchComplete(path,timeout=40000){
     return new Response(bytes,{status:200,headers});
   }finally{clearTimeout(timer)}
 }
+// Known Git blob hashes identify unchanged resources exactly. Cache reuse is
+// optional: if a byte differs or crypto is unavailable, fetch it normally.
+const ASSET_HASHES={
+  './index.html':'7bfc1ad76dbe05e71cf87f602615728a0828f9cc',
+  './style.css':'ea3c9122f0fb1a46180b898b5291408c2b4dceb8',
+  './lessons.json':'b3ca42362f7940e694c5c7283ce596d71f7a0389',
+  './manifest.webmanifest':'82cca4325cd4ae98242cbd9732b692f0bab9c1b2',
+  './icon.svg':'81c60c5cf5d55c3b3908311beb940b23725d2b03',
+  './apple-touch-icon.png':'1410c3d3359c6745b5ff000c1f8cba42f8cd1a2b'
+};
+async function blobHash(response){
+  const bytes=new Uint8Array(await response.arrayBuffer());
+  const prefix=new TextEncoder().encode('blob '+bytes.length+'\0');
+  const all=new Uint8Array(prefix.length+bytes.length);all.set(prefix);all.set(bytes,prefix.length);
+  const digest=await crypto.subtle.digest('SHA-1',all);
+  return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+async function previousResource(path,oldKeys){
+  const hash=ASSET_HASHES[path];if(!hash||!globalThis.crypto?.subtle)return null;
+  for(const key of oldKeys){
+    try{const response=await(await caches.open(key)).match(url(path));
+      if(valid(response,url(path))&&await blobHash(response.clone())===hash)return response;
+    }catch(e){/* A damaged or inaccessible cache is not reused. */}
+  }
+  return null;
+}
+async function installResource(path,oldKeys){
+  const reused=await previousResource(path,oldKeys);
+  if(reused)return reused;
+  // One retry covers brief connection drops without sacrificing the old version.
+  for(let attempt=0;attempt<2;attempt++){
+    try{
+      const response=await fetchComplete(url(path),40000,true);
+      if(path==='./app.js'&&!(await response.clone().text()).includes('const APP_VERSION="'+VERSION+'"'))throw Error('Wrong application version');
+      return response;
+    }catch(e){if(attempt===1)throw e}
+  }
+}
 self.addEventListener('install',event=>event.waitUntil((async()=>{
+  const oldKeys=(await caches.keys()).filter(k=>k.startsWith('nihongo-benkyo-v')&&k!==CACHE);
   const cache=await caches.open(CACHE);
   try{
-    // Only the small essential application and lessons gate installation.
-    // Never block the next version on twenty optional PDF downloads.
-    await Promise.all(CORE.map(async path=>{const absolute=url(path);await cache.put(absolute,await fetchComplete(absolute))}));
+    // Never download unchanged lessons or static assets again when their cached
+    // bytes match. Fetch index once and use it for both entry URLs.
+    await Promise.all(CORE.filter(path=>path!=='./').map(async path=>{const response=await installResource(path,oldKeys);await cache.put(url(path),response.clone());if(path==='./index.html')await cache.put(url('./'),response)}));
     await self.skipWaiting();
   }catch(error){await caches.delete(CACHE);throw error}
 })()));
@@ -78,6 +119,7 @@ async function downloadPdfs(port){
   port?.postMessage({type:'PDF_PROGRESS',saved,total:PDFS.length,done:true});
 }
 self.addEventListener('message',event=>{
+  if(event.data?.type==='GET_VERSION'){event.ports?.[0]?.postMessage({version:VERSION});return}
   if(event.data?.type==='SKIP_WAITING')event.waitUntil(self.skipWaiting());
   if(event.data?.type==='CACHE_PDFS'){
     const port=event.ports[0];
