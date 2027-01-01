@@ -2197,6 +2197,84 @@ function searchFormEnglish(word,form){
   return word.en+" · "+label.toLowerCase()+" form";
 }
 
+// Per-form examples are loaded on demand from the same full-sentence
+// vocabulary practice library. Keep them independent of the lesson view.
+function searchFormExamples(word,form){
+  // Use varied, natural first-person contexts for this humble verb instead
+  // of attaching multiple time expressions to the same introduction.
+  if(dictionaryHead(word.jp)==="申す"){
+    const contexts={
+      "Present / future":[
+        ["田中~noun~Tanaka|と~part~to","My name is Tanaka."],
+        ["私~noun~watashi|から~part~kara|一言~noun~hitokoto","I will say a few words."],
+        ["後で~time~ato de|理由~noun~riyū|を~part~o","I will state the reason later."],
+        ["先に~adv~saki ni|名前~noun~namae|を~part~o","I will give my name first."],
+        ["最後に~adv~saigo ni|お礼~noun~orei|を~part~o","I will express my thanks at the end."]
+      ],
+      "Negative":[
+        ["名前~noun~namae|は~part~wa","I will not give my name."],
+        ["私~noun~watashi|は~part~wa|何も~adv~nanimo","I will not say anything."],
+        ["理由~noun~riyū|は~part~wa","I will not state the reason."],
+        ["詳しいこと~noun~kuwashii koto|は~part~wa","I will not go into detail."],
+        ["そのようなこと~noun~sono yō na koto|は~part~wa","I would not say such a thing."]
+      ],
+      "Past":[
+        ["先に~adv~saki ni|名前~noun~namae|を~part~o","I gave my name first."],
+        ["私~noun~watashi|から~part~kara|一言~noun~hitokoto","I said a few words."],
+        ["昨日~time~kinō|理由~noun~riyū|を~part~o","I stated the reason yesterday."],
+        ["最後に~adv~saigo ni|お礼~noun~orei|を~part~o","I expressed my thanks at the end."],
+        ["私~noun~watashi|も~part~mo|そう~adv~sō","I said the same thing."]
+      ],
+      "Past negative":[
+        ["名前~noun~namae|は~part~wa","I did not give my name."],
+        ["私~noun~watashi|は~part~wa|何も~adv~nanimo","I did not say anything."],
+        ["理由~noun~riyū|は~part~wa","I did not state the reason."],
+        ["詳しいこと~noun~kuwashii koto|は~part~wa","I did not go into detail."],
+        ["そのようなこと~noun~sono yō na koto|は~part~wa","I did not say such a thing."]
+      ],
+      "Suggestion":[
+        ["私~noun~watashi|から~part~kara|一言~noun~hitokoto","Allow me to say a few words."],
+        ["私~noun~watashi|が~part~ga|先に~adv~saki ni","Let me speak first."],
+        ["私~noun~watashi|から~part~kara|理由~noun~riyū|を~part~o","Let me state the reason."],
+        ["私~noun~watashi|から~part~kara|名前~noun~namae|を~part~o","Let me give my name first."],
+        ["最後に~adv~saigo ni|お礼~noun~orei|を~part~o","Allow me to express my thanks at the end."]
+      ]
+    };
+    if(contexts[form.label])return contexts[form.label].map(([prefix,en])=>{
+      const sentence=sceneSentence(prefix+"|"+form.jp+"~"+word.type+"~"+form.ro,en);
+      return {sentence,matches:exampleMatches(sentence.tokens,new Set([form.jp]))};
+    });
+  }
+  return vocabularyExamples(word,form);
+}
+function searchFormExampleControl(word,form,owner){
+  let examples=null,index=0;
+  const panel=el("div","search-form-example-panel");panel.hidden=true;
+  const trigger=btn("Example",()=>{
+    const wasOpen=!panel.hidden;
+    for(const other of owner.querySelectorAll(".search-form-example-panel")){other.hidden=true;other._trigger.setAttribute("aria-expanded","false")}
+    if(wasOpen)return;
+    if(!examples){
+      examples=searchFormExamples(word,form);
+      const count=el("small","example-count");count.setAttribute("aria-live","polite");
+      const area=el("div","search-form-example-sentence");
+      function draw(){
+        const e=examples[index];
+        if(!e){count.textContent="";area.replaceChildren(para("No example is available for this form.","muted"));return}
+        const tokens=formExampleTokens(e.sentence,form),matches=exampleMatches(tokens,new Set([form.jp]));
+        count.textContent=(index+1)+" / "+examples.length;
+        area.replaceChildren(sentenceLine({...e.sentence,tokens},matches,false),englishReveal(e.sentence.en));
+      }
+      const next=examples.length>1?btn("Next example",()=>{index=(index+1)%examples.length;draw()},"next-example"):null;
+      panel.append(add(el("div","search-form-example-header"),count,next),area);draw();
+    }
+    panel.hidden=false;trigger.setAttribute("aria-expanded","true");
+  },"example-trigger search-form-example-trigger");
+  trigger.setAttribute("aria-expanded","false");trigger.setAttribute("aria-label","Examples for "+form.ro);
+  panel._trigger=trigger;
+  return [trigger,panel];
+}
+
 function searchWordDetail(word,container){
   if(word.usage)container.append(para(word.usage,"muted"));
   const variants=word.variantGroup?entries("words",lessons).filter(w=>w.variantGroup===word.variantGroup&&w.jp!==word.jp):[];
@@ -2206,7 +2284,7 @@ function searchWordDetail(word,container){
     container.append(el("h3","","Forms"));
     for(const f of forms){
       const translation=el("span","search-form-english",searchFormEnglish(word,f));translation.lang="en";
-      container.append(add(el("div","search-related search-form-row"),el("small","muted",f.label),studyToken(f.jp,word.type,f.ro),f.plain?el("small","muted search-form-casual",f.plain+" · "+f.plainJp):null,translation));
+      container.append(add(el("div","search-related search-form-row"),el("small","muted",f.label),studyToken(f.jp,word.type,f.ro),f.plain?el("small","muted search-form-casual",f.plain+" · "+f.plainJp):null,translation,...searchFormExampleControl(word,f,container)));
     }
   }
   const examples=vocabularyExamples(word);
@@ -3493,7 +3571,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState!==
 // Check installed PWA updates on launch, resume, reconnect and periodically.
 let offlinePdfStatus="";
 async function downloadOfflinePdfs(){if(!navigator.serviceWorker?.controller){offlinePdfStatus="Open the app once while connected, then try again.";render();return}if(offlinePdfStatus.startsWith("Downloading"))return;offlinePdfStatus="Downloading PDFs…";render();const channel=new MessageChannel();let timer=setTimeout(()=>{offlinePdfStatus="Download interrupted. Try again on Wi-Fi.";if(view==="settings")render();channel.port1.close()},240000);channel.port1.onmessage=({data})=>{if(data?.type!=="PDF_PROGRESS")return;offlinePdfStatus=data.done?`${data.saved} / ${data.total} PDFs available offline${data.saved===data.total?".":". Retry to download the rest."}`:`Downloading PDFs… ${data.saved} / ${data.total}`;if(view==="settings")render();if(data.done){clearTimeout(timer);channel.port1.close()}};navigator.serviceWorker.controller.postMessage({type:"CACHE_PDFS"},[channel.port2])}
-const APP_VERSION="3.5.14";
+const APP_VERSION="3.5.15";
 let updateRegistration=null, lastUpdateCheck=0, updateBusy=false, reloadPending=false, hadController=!!navigator.serviceWorker?.controller, updateTimer=null;
 let updateStatus="Automatic checks are enabled.",updateRecovery=false,observedWorker=null,updateRetryTimer=null,updateInitializing=false,updateListenerAdded=false;
 function setUpdateStatus(message,recovery=false){
