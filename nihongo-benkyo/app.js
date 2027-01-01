@@ -403,6 +403,63 @@ function registerVariantRows(word,onChange){
   }
   return {wrap,refresh:()=>updates.forEach(update=>update())};
 }
+// A focused vocabulary card uses the existing card DOM (including learned
+// state and examples) rather than making a second copy of it.
+let vocabularyFocus=null;
+function resetVocabularyFocus(){
+  vocabularyFocus=null;
+  main.classList.remove("vocabulary-focused");
+  main.style.removeProperty("--vocabulary-scroll-room");
+}
+function openVocabularyFocus(cell,previousScroll){
+  if(!cell.open||!cell.isConnected||!cell.closest("#list"))return;
+  if(vocabularyFocus?.cell===cell)return;
+  if(vocabularyFocus)closeVocabularyFocus();
+  const list=cell.closest("#list");
+  const placeholder=document.createComment("vocabulary card position");
+  cell.before(placeholder);
+  const panel=el("section","vocabulary-focus-panel");
+  panel.setAttribute("aria-label","Vocabulary card");
+  vocabularyFocus={cell,placeholder,panel,list,scroll:previousScroll??main.scrollTop,room:main.style.getPropertyValue("--vocabulary-scroll-room")};
+  panel.append(cell);
+  main.append(panel);
+  main.style.removeProperty("--vocabulary-scroll-room");
+  main.classList.add("vocabulary-focused");
+  main.scrollTop=0;
+  requestAnimationFrame(()=>{if(vocabularyFocus?.cell===cell)main.scrollTop=0});
+}
+function restoreVocabularyFocus(cell){
+  const state=vocabularyFocus;
+  if(!state||state.cell!==cell)return;
+  vocabularyFocus=null;
+  if(state.placeholder.isConnected)state.placeholder.replaceWith(cell);
+  state.panel.remove();
+  main.classList.remove("vocabulary-focused");
+  if(state.room)main.style.setProperty("--vocabulary-scroll-room",state.room);
+  main.scrollTop=state.scroll;
+  requestAnimationFrame(()=>{
+    if(!vocabularyFocus&&state.list.isConnected)main.scrollTop=state.scroll;
+  });
+}
+function closeVocabularyFocus(){
+  if(!vocabularyFocus)return false;
+  const cell=vocabularyFocus.cell;
+  cell.open=false;
+  closeInlineExamples(cell);
+  restoreVocabularyFocus(cell);
+  return true;
+}
+function scrollVocabularySection(section){
+  if(!section.open||!section.isConnected||vocabularyFocus)return;
+  const back=main.querySelector(".study-material-back-bar");
+  if(!back)return;
+  main.style.removeProperty("--vocabulary-scroll-room");
+  const offset=main.scrollTop+section.getBoundingClientRect().top-back.getBoundingClientRect().bottom-6;
+  const top=Math.max(0,offset);
+  const extra=Math.ceil(top+main.clientHeight-main.scrollHeight);
+  if(extra>0)main.style.setProperty("--vocabulary-scroll-room",extra+"px");
+  main.scrollTop=top;
+}
 function compactWordCard(x,{showLesson=false,showVerbClass=false}={}){
   const cell=el("details","related-word vocabulary-word");
   const content=el("summary","vocabulary-summary");
@@ -437,10 +494,14 @@ function compactWordCard(x,{showLesson=false,showVerbClass=false}={}){
   content.append(learn);
   let expanded=false;
   let examples=null;
-  content.addEventListener("click",()=>{if(!cell.open)closeOtherVocabularyCards(cell)});
+  let previousScroll;
+  content.addEventListener("click",()=>{
+    if(!cell.open){previousScroll=main.scrollTop;closeOtherVocabularyCards(cell)}
+  });
   cell.addEventListener("toggle",()=>{
     if(!cell.open){
       closeInlineExamples(cell);
+      restoreVocabularyFocus(cell);
       return;
     }
     closeOtherVocabularyCards(cell);
@@ -461,18 +522,8 @@ function compactWordCard(x,{showLesson=false,showVerbClass=false}={}){
     if(x.type==="noun"&&examples?.getAttribute("aria-expanded")==="false"){
       examples.click();
     }
-    requestAnimationFrame(()=>{
-      if(!cell.open||!cell.isConnected)return;
-      main.style.removeProperty("--vocabulary-scroll-room");
-      const backHeight=$(".study-material-back-bar")?.offsetHeight??0;
-      const cardTop=cell.getBoundingClientRect().top;
-      const contentTop=main.getBoundingClientRect().top;
-      const top=Math.max(0,main.scrollTop+cardTop-contentTop-backHeight-8);
-      // Leave enough space to align cards near the end of the scroll area.
-      const extra=Math.ceil(top+main.clientHeight-main.scrollHeight);
-      if(extra>0)main.style.setProperty("--vocabulary-scroll-room",extra+"px");
-      main.scrollTop=top;
-    });
+    openVocabularyFocus(cell,previousScroll);
+    previousScroll=undefined;
   });
   return cell;
 }
@@ -566,6 +617,9 @@ function vocabularySection(title,count,open){
   const heading=el("summary","vocabulary-topic-heading");
   heading.append(el("strong","",title),el("small","",String(count)));
   section.append(heading);
+  heading.addEventListener("click",()=>{
+    if(!section.open)requestAnimationFrame(()=>scrollVocabularySection(section));
+  });
   return section;
 }
 function lessonWordTopic(word){
@@ -673,7 +727,15 @@ function vocabularyWordGrid(words,options,listMode=false){
     const pair=el("div","vocabulary-opposite-pair");
     pair.setAttribute("role","group");
     pair.setAttribute("aria-label","Opposite adjectives");
-    pair.append(card,compactWordCard(partner,options));
+    const link=btn("↔",()=>{
+      const highlighted=pair.classList.toggle("opposites-highlighted");
+      link.setAttribute("aria-pressed",String(highlighted));
+      link.setAttribute("aria-label",highlighted?"Hide opposite pair outline":"Highlight opposite pair");
+    },"vocabulary-opposite-link");
+    link.setAttribute("aria-label","Highlight opposite pair");
+    link.setAttribute("aria-pressed","false");
+    link.title="Highlight these opposites";
+    pair.append(card,link,compactWordCard(partner,options));
     grid.append(pair);
   }
   return grid;
@@ -1403,7 +1465,10 @@ function drawList(kind){
   }
   list.append(assessmentSection("",items.map(s=>sentenceAssessmentItem(s,s.lesson)),(item,change)=>assessedSentenceCard(item,change,true)));
 }
-function study(kind){main.append(add(el("div","study-material-back-bar"),btn("← Back",()=>prefs.scope==="all"?nav("lessons"):launchLesson(prefs.scope,"lesson"),"study-material-back")));header(kind==="words"?"Vocabulary":"Sentences",kind==="words"?"Tap a word for example sentences and forms.":"Read the word shapes from left to right.");main.append(listControls(kind));if(kind==="sentences")main.append(legend());let d=el("div");d.id="list";main.append(d);drawList(kind)}
+function study(kind){main.append(add(el("div","study-material-back-bar"),btn("← Back",()=>{
+  if(kind==="words"&&closeVocabularyFocus())return;
+  if(prefs.scope==="all")nav("lessons");else launchLesson(prefs.scope,"lesson");
+},"study-material-back")));header(kind==="words"?"Vocabulary":"Sentences",kind==="words"?"Tap a word for example sentences and forms.":"Read the word shapes from left to right.");main.append(listControls(kind));if(kind==="sentences")main.append(legend());let d=el("div");d.id="list";main.append(d);drawList(kind)}
 function resetDeck(){deck=shuffle(entries(prefs.practiceType).filter(x=>!prefs.onlyNew||!known[key(x)]));index=0;flipped=false;selected=-1;score=0;attempts=0;prepareChoices()}
 function prepareChoices(){let x=deck[index];if(!x){choices=[];return}let field=prefs.direction==="jp"?"en":"jp",correct=field==="en"?x.en:(x.kind==="sentences"?sentenceText(x):x.jp);let pool=entries(prefs.practiceType,lessons),seen=new Set([correct]),wrong=[];for(const item of shuffle(pool)){let val=field==="en"?item.en:(item.kind==="sentences"?sentenceText(item):item.jp);if(seen.has(val))continue;seen.add(val);wrong.push({label:val,correct:false,item});if(wrong.length>=3)break}choices=shuffle([{label:correct,correct:true,item:x},...wrong]);selected=-1}
 function nextCard(markValue){let x=deck[index];if(x&&typeof markValue==="boolean")mark(x,markValue);index++;flipped=false;prepareChoices();render()}
@@ -2844,7 +2909,7 @@ function handleNavigation(target){
   else if(target==="interactive")openInteractive(interactiveScope);
   else nav(target);
 }
-function render(){main.replaceChildren();updateNavigation();if(notice){let c=card(para(notice));if(!busy)c.append(btn("Dismiss",()=>{notice="";render()}));main.append(c)}if(view==="progress"||view==="home")progressPage();else if(view==="lessons")lessonLibrary();else if(view==="lesson")lessonPage();else if(view==="notes")notesPage();else if(view==="grammar")grammarPage();else if(view==="review")reviewPage();else if(view==="reader")reader();else if(view==="words"||view==="sentences")study(view);else if(view==="practice")practice();else if(view==="blanks")fillBlanks();else if(view==="interactive")interactivePage();else settings()}
+function render(){resetVocabularyFocus();main.replaceChildren();updateNavigation();if(notice){let c=card(para(notice));if(!busy)c.append(btn("Dismiss",()=>{notice="";render()}));main.append(c)}if(view==="progress"||view==="home")progressPage();else if(view==="lessons")lessonLibrary();else if(view==="lesson")lessonPage();else if(view==="notes")notesPage();else if(view==="grammar")grammarPage();else if(view==="review")reviewPage();else if(view==="reader")reader();else if(view==="words"||view==="sentences")study(view);else if(view==="practice")practice();else if(view==="blanks")fillBlanks();else if(view==="interactive")interactivePage();else settings()}
 for(const b of document.querySelectorAll("nav button"))b.onclick=()=>handleNavigation(b.dataset.view);$("#settings-top")?.addEventListener("click",()=>nav("settings"));
 $("#settings-top")?.before(sentenceSizeControl());
 // Honor the theme chosen for the original layout before layouts were merged.
@@ -2895,7 +2960,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState!==
 // Check installed PWA updates on launch, resume, reconnect and periodically.
 let offlinePdfStatus="";
 async function downloadOfflinePdfs(){if(!navigator.serviceWorker?.controller){offlinePdfStatus="Open the app once while connected, then try again.";render();return}if(offlinePdfStatus.startsWith("Downloading"))return;offlinePdfStatus="Downloading PDFs…";render();const channel=new MessageChannel();let timer=setTimeout(()=>{offlinePdfStatus="Download interrupted. Try again on Wi-Fi.";if(view==="settings")render();channel.port1.close()},240000);channel.port1.onmessage=({data})=>{if(data?.type!=="PDF_PROGRESS")return;offlinePdfStatus=data.done?`${data.saved} / ${data.total} PDFs available offline${data.saved===data.total?".":". Retry to download the rest."}`:`Downloading PDFs… ${data.saved} / ${data.total}`;if(view==="settings")render();if(data.done){clearTimeout(timer);channel.port1.close()}};navigator.serviceWorker.controller.postMessage({type:"CACHE_PDFS"},[channel.port2])}
-const APP_VERSION="3.5.10";
+const APP_VERSION="3.5.11";
 let updateRegistration=null, lastUpdateCheck=0, updateBusy=false, reloadPending=false, hadController=!!navigator.serviceWorker?.controller, updateTimer=null;
 let updateStatus="Automatic checks are enabled.",updateRecovery=false,observedWorker=null,updateRetryTimer=null,updateInitializing=false,updateListenerAdded=false;
 function setUpdateStatus(message,recovery=false){
