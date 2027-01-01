@@ -1507,8 +1507,131 @@ function progressPage(){
   if(lesson)main.append(menuItem("Continue lesson","Lesson "+titleId(lesson.id)+" · "+lesson.title,()=>launchLesson(lesson.id,"lesson")));
   main.append(advancedProgressCard(),menuItem("Today's Study","Mixed interactive training",()=>launchMixed("daily")),menuItem("Daily review","Practice difficult words",()=>nav("review")));
 }
+// Instant, local dictionary: search every lesson without changing study scope.
+let searchDialog=null, searchRefresh=null, searchIndexSource=null, searchIndex=[];
+const searchFold=value=>String(value??"").normalize("NFKC").toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/[āáàâä]/g,"a").replace(/[īíìîï]/g,"i").replace(/[ūúùûü]/g,"u").replace(/[ēéèêë]/g,"e").replace(/[ōóòôö]/g,"o").replace(/[’']/g,"").replace(/[^\p{L}\p{N}ー]+/gu," ").trim();
+const searchCompact=value=>searchFold(value).replace(/ /g,"");
+function searchReadings(value){
+  const text=String(value??"").normalize("NFKC").toLowerCase();
+  const expanded=text.replace(/ā/g,"aa").replace(/ī/g,"ii").replace(/ū/g,"uu").replace(/ē/g,"ee").replace(/ō/g,"ou");
+  return [...new Set([searchFold(text),searchCompact(text),searchFold(expanded),searchCompact(expanded),searchCompact(expanded.replace(/ou/g,"oo"))].filter(Boolean))];
+}
+const kanaSearchMap=Object.fromEntries("あ:a い:i う:u え:e お:o か:ka き:ki く:ku け:ke こ:ko が:ga ぎ:gi ぐ:gu げ:ge ご:go さ:sa し:shi す:su せ:se そ:so ざ:za じ:ji ず:zu ぜ:ze ぞ:zo た:ta ち:chi つ:tsu て:te と:to だ:da ぢ:ji づ:zu で:de ど:do な:na に:ni ぬ:nu ね:ne の:no は:ha ひ:hi ふ:fu へ:he ほ:ho ば:ba び:bi ぶ:bu べ:be ぼ:bo ぱ:pa ぴ:pi ぷ:pu ぺ:pe ぽ:po ま:ma み:mi む:mu め:me も:mo や:ya ゆ:yu よ:yo ら:ra り:ri る:ru れ:re ろ:ro わ:wa を:wo ん:n ゔ:vu".split(" ").map(s=>s.split(":")));
+function kanaSearchReading(value){
+  const s=searchFold(value).replace(/ /g,"");if(!/^[ぁ-ゖー]+$/u.test(s))return "";
+  let out="",double=false;
+  for(let i=0;i<s.length;i++){
+    const c=s[i];if(c==="っ"){double=true;continue}
+    if(c==="ー"){out+=out.match(/[aeiou]$/)?.[0]||"";continue}
+    let r=kanaSearchMap[c];if(!r)return "";
+    if(/[ゃゅょ]/.test(s[i+1]||"")&&r.endsWith("i")){r=r.slice(0,-1)+(["shi","chi","ji"].includes(r)?"":"y")+({"ゃ":"a","ゅ":"u","ょ":"o"}[s[++i]])}
+    if(double){out+=r.startsWith("ch")?"t":r[0];double=false}
+    out+=r;
+  }return out;
+}
+function localDictionaryIndex(){
+  if(searchIndexSource===lessons)return searchIndex;
+  searchIndexSource=lessons;
+  searchIndex=entries("words",lessons).map(word=>{
+    const aliases=[];
+    function alias(text,weight,form=null){
+      for(const value of searchReadings(text))aliases.push({value,weight,form});
+    }
+    for(const raw of [word.romaji,word.jp,word.polite,word.kana]){
+      if(!raw)continue;
+      const parts=String(raw).split(/[／/]/).flatMap(x=>[x,dictionaryHead(x),...Array.from(x.matchAll(/[（(]([^）)]+)[）)]/g),m=>m[1])]);
+      for(const x of parts){alias(x,15);alias(kanaSearchReading(x),12)}
+    }
+    for(const f of wordForms(word)){
+      for(const t of [f.jp,f.ro,f.plainJp,f.plain])if(t)alias(t,10,f);
+    }
+    const english=searchFold(word.en),meanings=String(word.en).replace(/\([^)]*\)/g,"").split(/[;,/]/);
+    for(const m of meanings){alias(m,8);alias(m.trim().replace(/^to\s+/i,""),9)}
+    alias(word.en,4);
+    return {word,aliases,english};
+  });
+  return searchIndex;
+}
+function lookupWords(query){
+  const q=searchFold(query),compact=searchCompact(query);
+  if(!q)return [];
+  const matches=[];
+  for(const entry of localDictionaryIndex()){
+    let best=0,form=null;
+    for(const a of entry.aliases){
+      const vv=a.value,vc=vv.replace(/ /g,"");let score=0;
+      if(vv===q||vc===compact)score=100+a.weight;
+      else if(vv.startsWith(q)||vc.startsWith(compact))score=70+a.weight;
+      else if(vv.split(" ").includes(q))score=55+a.weight;
+      else if(compact.length>=2&&(vv.includes(q)||vc.includes(compact)))score=35+a.weight;
+      if(score>best){best=score;form=a.form}
+    }
+    if(best)matches.push({word:entry.word,score:best,form});
+  }
+  return matches.sort((a,b)=>b.score-a.score||a.word.romaji.length-b.word.romaji.length||a.word.lesson-b.word.lesson);
+}
+function searchWordDetail(word,container){
+  if(word.usage)container.append(para(word.usage,"muted"));
+  const variants=word.variantGroup?entries("words",lessons).filter(w=>w.variantGroup===word.variantGroup&&w.jp!==word.jp):[];
+  if(variants.length){container.append(el("h3","","Related words"));for(const v of variants)container.append(add(el("div","search-related"),wordCard(v),el("span","",v.en)))}
+  const forms=wordForms(word);
+  if(forms.length){
+    container.append(el("h3","","Forms"));
+    for(const f of forms)container.append(add(el("div","search-related"),el("small","muted",f.label),studyToken(f.jp,word.type,f.ro),f.plain?el("small","muted",f.plain+" · "+f.plainJp):null));
+  }
+  const examples=vocabularyExamples(word);
+  if(examples.length){
+    let index=0;const area=el("div","search-example");
+    function draw(){const e=examples[index];area.replaceChildren(sentenceLine(e.sentence,e.matches,false),para(e.sentence.en,""))}
+    container.append(add(el("div","search-detail-title"),el("h3","","Example"),examples.length>1?btn("Next example",()=>{index=(index+1)%examples.length;draw()}):null),area);draw();
+  }
+  if(!container.childElementCount)container.append(para("No additional forms or examples in the lessons.","muted"));
+}
+function openWordSearch(){
+  if(searchDialog)return;
+  const dialog=el("dialog","word-search-dialog");dialog.setAttribute("aria-label","Search vocabulary");
+  const titleRow=add(el("div","search-dialog-heading"),el("h2","","Search vocabulary"),btn("Close",()=>dialog.close(),"search-close"));
+  const input=el("input","word-search-input");input.type="search";input.placeholder="Romaji, Japanese or English";input.setAttribute("aria-label","Search words");input.setAttribute("autocomplete","off");input.setAttribute("autocapitalize","off");input.setAttribute("spellcheck","false");
+  const clear=btn("×",()=>{input.value="";draw();input.focus()},"search-clear");clear.setAttribute("aria-label","Clear search");clear.hidden=true;
+  const field=add(el("div","search-field"),el("span","search-symbol"),input,clear);
+  const status=el("p","search-status muted");status.setAttribute("role","status");
+  const results=el("div","search-results");
+  let visible=40,opened=null;
+  function draw(){
+    clear.hidden=!input.value;results.replaceChildren();opened=null;
+    const query=input.value||"";
+    if(!searchFold(query)){status.textContent=lessons.length?"All lessons · offline dictionary":"Lessons are still loading…";results.append(para("Try “ikimasu”, “おいしい” or “mother”.","search-hint muted"));return}
+    if(!lessons.length){status.textContent="Lessons are still loading…";return}
+    const hits=lookupWords(query);status.textContent=hits.length?hits.length+" matching "+(hits.length===1?"word":"words"):"No matching words";
+    if(!hits.length){results.append(para("Try a shorter word, a different spelling, or the English meaning.","search-hint muted"));return}
+    for(const {word,form} of hits.slice(0,visible)){
+      const detail=el("div","search-word-detail");detail.hidden=true;
+      const button=btn("",()=>{
+        if(opened&&opened!==detail){opened.hidden=true;opened._button.setAttribute("aria-expanded","false")}
+        const show=detail.hidden;detail.hidden=!show;button.setAttribute("aria-expanded",String(show));opened=show?detail:null;
+        if(show&&!detail.childElementCount)searchWordDetail(word,detail);
+      },"search-word-button");detail._button=button;button.setAttribute("aria-expanded","false");
+      const jp=el("span","search-japanese",word.jp);jp.lang="ja";
+      const romaji=el("strong","search-romaji",word.romaji);romaji.lang="ja-Latn";
+      button.append(add(el("span","search-result-main"),romaji,jp,el("span","search-meaning",word.en),form?el("small","search-match-form","Matched form: "+form.ro):null),add(el("span","search-result-meta"),el("small","","Lesson "+titleId(word.lesson)),el("span","search-chevron","›")));
+      results.append(add(el("article","search-result"),button,detail));
+    }
+    if(hits.length>visible)results.append(btn("Show more results",()=>{visible+=40;draw()},"full"));
+  }
+  searchDialog=dialog;searchRefresh=draw;
+  input.addEventListener("input",()=>{visible=40;results.scrollTop=0;draw()});
+  dialog.addEventListener("close",()=>{dialog.remove();searchDialog=null;searchRefresh=null;if(reloadPending)offerUpdate()});
+  dialog.append(add(el("div","search-dialog-top"),titleRow,field,status),results);
+  document.body.append(dialog);draw();dialog.showModal();input.focus();
+}
+function searchLaunchButton(){
+  const b=btn("",openWordSearch,"search-launch full");
+  b.append(el("span","search-symbol"),el("span","","Search vocabulary"),el("span","search-launch-hint","All lessons"));
+  return b;
+}
+
 function lessonLibrary(){header("Lessons","Choose a lesson to study.");if(!lessons.length){main.append(card(para("No lessons available on this device yet."),btn("Retry download",()=>syncLessons(true),"primary full"),btn("Import lesson pack",()=>fileInput.click(),"full")));return}if(lessons.length){
-    main.append(dailyStudyCard());
+    main.append(searchLaunchButton(),dailyStudyCard());
     const openVocabulary=btn("",()=>{chooseScope("all");nav("words")},"primary full vocabulary-library-button");
     const chevron=el("span","vocabulary-library-chevron","›");
     chevron.setAttribute("aria-hidden","true");
@@ -2654,6 +2777,7 @@ function settings(){header("Settings","Your device, your study data.");let p=pro
 function render(){main.replaceChildren();for(const b of document.querySelectorAll("nav button")){if(b.dataset.view===(["reader","lesson","notes","words","sentences","grammar"].includes(view)?"lessons":["practice","blanks"].includes(view)?"review":view))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}if(notice){let c=card(para(notice));if(!busy)c.append(btn("Dismiss",()=>{notice="";render()}));main.append(c)}if(view==="progress"||view==="home")progressPage();else if(view==="lessons")lessonLibrary();else if(view==="lesson")lessonPage();else if(view==="notes")notesPage();else if(view==="grammar")grammarPage();else if(view==="review")reviewPage();else if(view==="reader")reader();else if(view==="words"||view==="sentences")study(view);else if(view==="practice")practice();else if(view==="blanks")fillBlanks();else if(view==="interactive")interactivePage();else settings()}
 for(const b of document.querySelectorAll("nav button"))b.onclick=()=>b.dataset.view==="interactive"?openInteractive(interactiveScope):nav(b.dataset.view);$("#settings-top")?.addEventListener("click",()=>nav("settings"));
 $("#settings-top")?.before(sentenceSizeControl());
+const topSearch=btn("",openWordSearch,"quiet header-search");topSearch.setAttribute("aria-label","Search vocabulary");topSearch.title="Search vocabulary";topSearch.append(el("span","search-symbol"));$("#theme")?.before(topSearch);
 // Honor the theme chosen for the original layout before layouts were merged.
 const originalTheme=load("nb.layoutThemes",null)?.[1];
 if(originalTheme==="light"||originalTheme==="dark"){
@@ -2702,7 +2826,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState!==
 // Check installed PWA updates on launch, resume, reconnect and periodically.
 let offlinePdfStatus="";
 async function downloadOfflinePdfs(){if(!navigator.serviceWorker?.controller){offlinePdfStatus="Open the app once while connected, then try again.";render();return}if(offlinePdfStatus.startsWith("Downloading"))return;offlinePdfStatus="Downloading PDFs…";render();const channel=new MessageChannel();let timer=setTimeout(()=>{offlinePdfStatus="Download interrupted. Try again on Wi-Fi.";if(view==="settings")render();channel.port1.close()},240000);channel.port1.onmessage=({data})=>{if(data?.type!=="PDF_PROGRESS")return;offlinePdfStatus=data.done?`${data.saved} / ${data.total} PDFs available offline${data.saved===data.total?".":". Retry to download the rest."}`:`Downloading PDFs… ${data.saved} / ${data.total}`;if(view==="settings")render();if(data.done){clearTimeout(timer);channel.port1.close()}};navigator.serviceWorker.controller.postMessage({type:"CACHE_PDFS"},[channel.port2])}
-const APP_VERSION="3.5.7";
+const APP_VERSION="3.5.8";
 let updateRegistration=null, lastUpdateCheck=0, updateBusy=false, reloadPending=false, hadController=!!navigator.serviceWorker?.controller, updateTimer=null;
 let updateStatus="Automatic checks are enabled.",updateRecovery=false,observedWorker=null,updateRetryTimer=null,updateInitializing=false,updateListenerAdded=false;
 function setUpdateStatus(message,recovery=false){
@@ -2716,7 +2840,7 @@ function updateSettingsCard(){
   return card(el("h3","","App updates"),para("The app checks for updates when you open it, return to it or reconnect. Your saved progress is preserved.","muted"),
     status,btn("Check for updates",()=>checkAppUpdate(true),"full"),recovery);
 }
-function updateUnsafe(){return busy||["practice","reader","blanks","review","interactive"].includes(view)}
+function updateUnsafe(){return Boolean(searchDialog)||busy||["practice","reader","blanks","review","interactive"].includes(view)}
 function applyPendingUpdate(){
   if(!reloadPending||document.visibilityState==="hidden"||updateUnsafe())return;
   reloadPending=false;location.reload();
@@ -2830,6 +2954,7 @@ async function syncLessons(force=false){
     const combined=new Map(lessons.map(l=>[l.id,l]));
     for(const l of merged)combined.set(l.id,l);
     lessons=[...combined.values()].sort((a,b)=>a.id-b.id);
+    searchRefresh?.();
     if(prefs.scope!=="all"&&!findLesson(prefs.scope))prefs.scope="all";
     if(previouslyEmpty){notice="";resetDeck();render()}
     else if(view==="lessons"&&!busy)render();
