@@ -883,3 +883,11 @@ html:not([data-theme=dark]) .vocabulary-opposite-link[aria-pressed=true] {color:
 .search-form-row{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;justify-items:start}
 .search-form-row > .search-form-english{font-size:15px;line-height:1.35;color:var(--ink);overflow-wrap:anywhere;font-weight:500}
 .search-form-row > .search-form-casual{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+
+/* Examples are expanded in-place under the specific dictionary form. */
+.search-form-row > .search-form-example-trigger{justify-self:start;min-height:40px;font-size:13px;padding:7px 13px}
+.search-form-example-panel{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);margin:3px 0 5px}
+.search-form-example-panel[hidden]{display:none}
+.search-form-example-header{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);margin-bottom:8px}
+.search-form-example-header .next-example{min-height:40px;font-size:12px}
+.search-form-example-sentence .sentence-line{flex-wrap:wrap;overflow:visible}
