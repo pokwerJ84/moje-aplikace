@@ -799,3 +799,82 @@ body > nav button .search-symbol::after{width:8px;right:-6px;bottom:-3px}
 .vocabulary-list > .vocabulary-opposite-pair:has(> .vocabulary-word[open]) {
   grid-auto-rows: auto;
 }
+
+/* Scroll groups under Back; focus a single word above all other cards. */
+main:has(.vocabulary-groups)::after {
+  content: "";
+  display: block;
+  height: var(--vocabulary-scroll-room, 0px);
+}
+body > main.vocabulary-focused {
+  display:flex;
+  flex-direction:column;
+  padding-top:0;
+  padding-inline:10px;
+  overflow-anchor:none;
+}
+main.vocabulary-focused > :not(.study-material-back-bar):not(.vocabulary-focus-panel) {
+  display:none !important;
+}
+main.vocabulary-focused::after { display:none; }
+.vocabulary-focus-panel {
+  display:flex;
+  flex-direction:column;
+  flex:1 0 auto;
+  min-width:0;
+  padding-bottom:2px;
+}
+.vocabulary-focus-panel > .vocabulary-word {
+  flex:1;
+  width:100%;
+  min-width:0;
+  text-align:center;
+  padding:0;
+}
+@media(min-width:650px) {
+  body > main.vocabulary-focused { padding-inline:24px; }
+}
+
+/* A small, independent toggle links the opposites; no gold outline by default. */
+.vocabulary-opposite-pair {
+  grid-template-columns:minmax(0,1fr) 25px minmax(0,1fr);
+  gap:2px;
+  padding:3px;
+  border-color:transparent;
+}
+.vocabulary-opposite-pair.opposites-highlighted {
+  border-color:#d6ad45;
+}
+.vocabulary-opposite-link {
+  width:25px;
+  min-width:0;
+  min-height:44px;
+  align-self:center;
+  justify-self:center;
+  padding:0;
+  display:grid;
+  place-items:center;
+  border:0;
+  border-radius:8px;
+  background:transparent;
+  color:#98701c;
+  font-size:21px;
+  font-weight:750;
+  line-height:1;
+}
+html[data-theme=dark] .vocabulary-opposite-link { color:var(--gold); }
+.vocabulary-opposite-link[aria-pressed=true] {
+  color:var(--accent-ink);
+  background:#d6ad45;
+}
+html:not([data-theme=dark]) .vocabulary-opposite-link[aria-pressed=true] {color:#382031}
+.vocabulary-list > .vocabulary-opposite-pair {
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(64px,1fr) auto minmax(64px,1fr);
+  grid-auto-rows:auto;
+}
+.vocabulary-list > .vocabulary-opposite-pair > .vocabulary-opposite-link {
+  transform:rotate(90deg);
+  min-height:32px;
+  width:32px;
+}
