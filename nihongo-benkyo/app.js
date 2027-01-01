@@ -301,6 +301,23 @@ let readerBackView="lessons";
 function openReader(id){readerBackView=view==="notes"?"notes":"lessons";readerId=id;pageIndex=0;view="reader";render();main.scrollTop=0}
 function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open("nihongo-benkyo-local-v1",1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("lessons"))r.result.createObjectStore("lessons",{keyPath:"id"})};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 function readDB(){return new Promise((resolve,reject)=>{let r=db.transaction("lessons").objectStore("lessons").getAll();r.onsuccess=()=>resolve(r.result.sort((a,b)=>a.id-b.id));r.onerror=()=>reject(r.error)})}
+// Apply glossary corrections to both cached and newly imported lesson records.
+const casualFamilyGlosses={
+  "母ちゃん":["Mom (very casual)","kāchan","かあちゃん"],
+  "父ちゃん":["Dad (very casual)","tōchan","とうちゃん"],
+  "じいちゃん":["Grandpa (very casual)","jīchan","じいちゃん"],
+  "ばあちゃん":["Grandma (very casual)","bāchan","ばあちゃん"],
+  "兄ちゃん":["Big brother (very casual)","nīchan","にいちゃん"],
+  "姉ちゃん":["Big sister (very casual)","nēchan","ねえちゃん"]
+};
+function correctLessonGlossary(lesson){
+  if(!Array.isArray(lesson?.words))return lesson;
+  return {...lesson,words:lesson.words.map(w=>{
+    const correction=casualFamilyGlosses[w?.jp];
+    return correction&&w.romaji===correction[1]
+      ?{...w,en:correction[0],kana:correction[2],register:"Very casual",usage:"Familiar family address; avoid in formal situations."}:w;
+  })};
+}
 function resolveLessonPack(pack){
   if(pack.format!=="nihongo-benkyo-pack-v1"||!Array.isArray(pack.lessons)||!pack.lessons.length){
     throw Error("This is not a valid Nihongo Benkyo lesson pack.");
@@ -310,13 +327,13 @@ function resolveLessonPack(pack){
     ?{...lesson,words:lesson.wordRefs.map(id=>vocabulary.get(id))}
     :lesson);
   if(!resolved.every(validLesson))throw Error("This is not a valid Nihongo Benkyo lesson pack.");
-  return resolved;
+  return resolved.map(correctLessonGlossary);
 }
 function writeDB(list){return new Promise((resolve,reject)=>{let tx=db.transaction("lessons","readwrite");let s=tx.objectStore("lessons");for(const l of list)s.put(l);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}
 function validLesson(l){return l&&Number.isInteger(l.id)&&l.id>0&&typeof l.title==="string"&&Array.isArray(l.words)&&Array.isArray(l.sentences)&&l.words.every(w=>w&&typeof w.jp==="string"&&typeof w.en==="string"&&typeof w.romaji==="string")&&l.sentences.every(s=>s&&typeof s.en==="string"&&typeof s.romaji==="string"&&Array.isArray(s.tokens)&&s.tokens.length&&s.tokens.every(t=>Array.isArray(t)&&typeof t[0]==="string"&&typeof t[1]==="string"))&&(!l.pdf||typeof l.pdf==="string")&&(!l.pdfPath||l.pdfPath===builtInPdfPath(l))&&(!l.pages||Array.isArray(l.pages)&&l.pages.every(p=>typeof p==="string"))}
-async function importPack(f){if(!f)return;busy=true;notice="Importing study pack…";render();try{let imported=resolveLessonPack(JSON.parse(await f.text()));if(!db)throw Error("Local storage is unavailable. Please open the app in a normal browser.");await writeDB(imported);lessons=await readDB();prefs.scope="all";storePrefs();resetDeck();notice="Imported "+imported.length+" lessons. Your study progress is preserved.";view="lessons";if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{})}catch(e){notice="Import failed: "+e.message}finally{busy=false;fileInput.value="";render()}}
+async function importPack(f){if(!f)return;busy=true;notice="Importing study pack…";render();try{let imported=resolveLessonPack(JSON.parse(await f.text()));if(!db)throw Error("Local storage is unavailable. Please open the app in a normal browser.");await writeDB(imported);lessons=(await readDB()).map(correctLessonGlossary);prefs.scope="all";storePrefs();resetDeck();notice="Imported "+imported.length+" lessons. Your study progress is preserved.";view="lessons";if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{})}catch(e){notice="Import failed: "+e.message}finally{busy=false;fileInput.value="";render()}}
 fileInput.onchange=()=>importPack(fileInput.files[0]);
-pdfInput.onchange=async()=>{let f=pdfInput.files[0],l=findLesson(pdfTarget);if(!f||!l)return;try{if(!db)throw Error("Local storage unavailable");if(f.type!=="application/pdf"&&!f.name.toLowerCase().endsWith(".pdf"))throw Error("Select a PDF file");let data=new Uint8Array(await f.arrayBuffer()),str="";for(let i=0;i<data.length;i+=8192)str+=String.fromCharCode(...data.subarray(i,i+8192));let updated={...l,pdf:btoa(str),pages:[]};await writeDB([updated]);lessons=await readDB();notice="PDF updated for lesson "+titleId(l.id);pageIndex=0;render()}catch(e){notice=e.message;render()}finally{pdfInput.value=""}};
+pdfInput.onchange=async()=>{let f=pdfInput.files[0],l=findLesson(pdfTarget);if(!f||!l)return;try{if(!db)throw Error("Local storage unavailable");if(f.type!=="application/pdf"&&!f.name.toLowerCase().endsWith(".pdf"))throw Error("Select a PDF file");let data=new Uint8Array(await f.arrayBuffer()),str="";for(let i=0;i<data.length;i+=8192)str+=String.fromCharCode(...data.subarray(i,i+8192));let updated={...l,pdf:btoa(str),pages:[]};await writeDB([updated]);lessons=(await readDB()).map(correctLessonGlossary);notice="PDF updated for lesson "+titleId(l.id);pageIndex=0;render()}catch(e){notice=e.message;render()}finally{pdfInput.value=""}};
 function builtInPdfPath(l){return "./PDF/Japanese_Lesson_"+titleId(l.id)+"_Color_Cards.pdf"}
 function pdfLink(l){if(l.pdfPath===builtInPdfPath(l)&&!l.pdf)return l.pdfPath;if(pdfURL)URL.revokeObjectURL(pdfURL);const data=atob(l.pdf),bytes=Uint8Array.from(data,c=>c.charCodeAt(0));pdfURL=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));return pdfURL}
 function home(){header("Study Japanese","Your lessons, your pace.");let p=progress(lessons);main.append(card(row(el("strong","","Vocabulary progress"),el("strong","",p.learned+" / "+p.words)),bar(p.learned,p.words),row(el("small","",p.slearned+" / "+p.sentences+" sentences learned"),el("small","",lessons.length+" lessons"))));let grid=el("div","grid");for(const [t,desc,v] of [["Vocabulary","Japanese · rōmaji · English","words"],["Sentences","Classroom color cards","sentences"],["Flashcards","Recall in both directions","practice"],["Quiz","Test your understanding","quiz"]]){let b=btn("",()=>{if(v==="quiz"){prefs.mode="quiz";storePrefs();nav("practice")}else{if(v==="practice"){prefs.mode="flash";storePrefs()}nav(v)}},"tile");b.append(el("strong","",t),el("small","",desc));grid.append(b)}main.append(grid,el("h2","","Lesson library"));if(!lessons.length){main.append(card(el("h3","","Import your lesson pack"),para("Choose the Nihongo Benkyo JSON pack. It contains the original lesson PDFs, vocabulary and sentence cards. The pack stays on this device.","muted"),btn("Import lessons",()=>fileInput.click(),"primary full")));return}
@@ -1392,13 +1409,23 @@ function additionalVocabularyExamples(word){
   }
   if(has("外国語 英語 ネパール語 ヒンディー語 タミル語 ドイツ語")){
     const m=jp==="外国語"?"a foreign language":word.en;
-    return fill([["毎日~mainichi~time|@|を|勉強します~benkyō shimasu~suruverb","I study $ every day."],["@|が|少し~sukoshi~adv|話せます~hanasemasu~verb","I can speak a little $."],["@|で|話しましょう~hanashimashō~verb","Let's speak in $."],["学校~gakkō|で|@|を|習います~naraimasu~verb","I learn $ at school."],["@|を|話すのは難しいです~hanasu no wa muzukashii desu~phrase","Speaking $ is difficult."]],m);
+    return fill([["毎日~mainichi~time|@|を|勉強します~benkyō shimasu~suruverb","I study $ every day."],["@|が|少し~sukoshi~adv|話せます~hanasemasu~verb",jp==="外国語"?"I can speak a bit of a foreign language.":"I can speak a little $."],["@|で|話しましょう~hanashimashō~verb","Let's speak in $."],["学校~gakkō|で|@|を|習います~naraimasu~verb","I learn $ at school."],["@|を|話すのは難しいです~hanasu no wa muzukashii desu~phrase","Speaking $ is difficult."]],m);
   }
   if(has("卓球 サッカー 野球 相撲 クリケット")){
     const m=jp==="野球"?"baseball":word.en;
     return fill([["@|が|好き~suki~na|です","I like $."],["テレビ~terebi|で|@|を|見ました~mimashita~verb","I watched $ on TV."],["友達~tomodachi|と|@|を|します~shimasu~verb",jp==="相撲"?"I practice sumo with a friend.":"I play $ with a friend."],["@|を|見るのが好きです~miru no ga suki desu~phrase","I like watching $."],["週末~shūmatsu~time|に|@|を|見に行きます~mi ni ikimasu~verb","I'll go to watch $ this weekend."]],m);
   }
   const family={"家族":"my family","ご家族":"your family","祖父":"my grandfather","おじいさん":"your grandfather","祖母":"my grandmother","おばあさん":"your grandmother","父":"my father","父親":"my father","お父さん":"your father","母":"my mother","母親":"my mother","お母さん":"your mother","両親":"my parents","ご両親":"your parents","兄":"my older brother","お兄さん":"your older brother","姉":"my older sister","お姉さん":"your older sister","弟":"my younger brother","弟さん":"your younger brother","妹":"my younger sister","妹さん":"your younger sister","兄弟":"my siblings","ご兄弟":"your siblings","妻":"my wife","息子":"my son","娘":"my daughter","ご主人":"your husband","お子さん":"your child","夫":"my husband","母ちゃん":"Mom","父ちゃん":"Dad","じいちゃん":"Grandpa","ばあちゃん":"Grandma","兄ちゃん":"my big brother","姉ちゃん":"my big sister","旦那":"my husband","奥さん":"your wife"};
+  if(casualFamilyGlosses[jp]){
+    const person={"母ちゃん":"Mom","父ちゃん":"Dad","じいちゃん":"Grandpa","ばあちゃん":"Grandma","兄ちゃん":"Big brother","姉ちゃん":"Big sister"}[jp];
+    return fill([
+      ["@|おはよう~ohayō~phrase","Good morning, $."],
+      ["@|元気？~genki?~na","$, how are you?"],
+      ["@|ちょっと~chotto~adv|来て~kite~verb","$, come here for a second."],
+      ["@|一緒に~issho ni~adv|ご飯~gohan|食べよう~tabeyō~verb","$, let's eat together."],
+      ["@|ありがとう~arigatō~phrase","Thanks, $."]
+    ],person).map(sentence=>{sentence.tokens[0][0]+="、";sentence.tokens[0][2]+=",";return sentence});
+  }
   if(family[jp]){
     const person=family[jp],plural=/parents|siblings/.test(person),own=!person.startsWith("your"),be=plural?"are":"is",have=plural?"Do":"Does",s=plural?"":"s",cap=person[0].toUpperCase()+person.slice(1);
     if(!own)return fill([["@|は|日本~nihon|に|住んでいます~sunde imasu~verb|か",have+" $ live in Japan?"],["@|は|お元気~ogenki~na|ですか","How "+be+" $?"],["@|は|どこ~doko|に|います~imasu~verb|か","Where "+be+" $?"],["@|は|日本語~nihongo|を|話します~hanashimasu~verb|か",have+" $ speak Japanese?"],["@|と|旅行します~ryokō shimasu~suruverb|か","Will you travel with $?"]],person);
@@ -3036,7 +3063,7 @@ function interactivePools(ls=interactiveLessons()){
     p.tokens.push([word.jp,word.type,word.romaji]);
     const forms=wordForms(word).slice(0,4);
     if(forms.length===4){
-      const context=word.polite==="申します"?[["田中","noun","tanaka"],"と","give my name as Tanaka","gave my name as Tanaka",false]:undefined;
+      const context=word.polite==="申します"?[["私の意見","noun","watashi no iken"],"を","state my opinion","stated my opinion",false]:undefined;
       const variants=forms.map(form=>practiceFormExample(word,form,context));
       if(variants.every(v=>interactiveTokens(v)))p.transform.push({word,variants,lesson:word.lesson});
     }
@@ -3652,7 +3679,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState!==
 // Check installed PWA updates on launch, resume, reconnect and periodically.
 let offlinePdfStatus="";
 async function downloadOfflinePdfs(){if(!navigator.serviceWorker?.controller){offlinePdfStatus="Open the app once while connected, then try again.";render();return}if(offlinePdfStatus.startsWith("Downloading"))return;offlinePdfStatus="Downloading PDFs…";render();const channel=new MessageChannel();let timer=setTimeout(()=>{offlinePdfStatus="Download interrupted. Try again on Wi-Fi.";if(view==="settings")render();channel.port1.close()},240000);channel.port1.onmessage=({data})=>{if(data?.type!=="PDF_PROGRESS")return;offlinePdfStatus=data.done?`${data.saved} / ${data.total} PDFs available offline${data.saved===data.total?".":". Retry to download the rest."}`:`Downloading PDFs… ${data.saved} / ${data.total}`;if(view==="settings")render();if(data.done){clearTimeout(timer);channel.port1.close()}};navigator.serviceWorker.controller.postMessage({type:"CACHE_PDFS"},[channel.port2])}
-const APP_VERSION="3.5.16";
+const APP_VERSION="3.5.17";
 let updateRegistration=null, lastUpdateCheck=0, updateBusy=false, reloadPending=false, hadController=!!navigator.serviceWorker?.controller, updateTimer=null;
 let updateStatus="Automatic checks are enabled.",updateRecovery=false,observedWorker=null,updateRetryTimer=null,updateInitializing=false,updateListenerAdded=false;
 function setUpdateStatus(message,recovery=false){
@@ -3790,7 +3817,7 @@ async function syncLessons(force=false){
   }finally{clearTimeout(timer);lessonSyncBusy=false}
 }
 (async()=>{
-  try{db=await bounded(openDB(),3500);lessons=await bounded(readDB(),3500)}catch(e){/* The bundled lesson cache can still be used. */}
+  try{db=await bounded(openDB(),3500);lessons=(await bounded(readDB(),3500)).map(correctLessonGlossary)}catch(e){/* The bundled lesson cache can still be used. */}
   if(prefs.scope!=="all"&&lessons.length&&!findLesson(prefs.scope))prefs.scope="all";
   if(lessons.length){resetDeck();render()}
   else {main.replaceChildren(para("Preparing your lessons…"));main.append(btn("Retry",()=>syncLessons(true),"primary full"))}
