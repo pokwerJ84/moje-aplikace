@@ -167,6 +167,7 @@ function sentenceWordLookup(jp,ro){
   return best;
 }
 const sentenceWordNotes={
+  "おはようございます":{meaning:"Good morning (polite)",note:"A fixed greeting, not a verb to conjugate.",fixedExpression:true},
   "おやすみなさい":{meaning:"Good night",note:"A polite expression used when saying good night. Oyasumi is the casual version.",related:[["おやすみ","oyasumi","good night · casual"]],fixedExpression:true,examples:[["お母さん~noun~okāsan|おやすみなさい~phrase~oyasuminasai","Good night, Mum."]]},
   "こんばんは":{meaning:"Good evening",note:"A standard evening greeting.",fixedExpression:true},
   "また":{meaning:"again / see you again",note:"Mata means again. In mata ashita, it is part of the farewell 'See you tomorrow'.",examples:[["また~adv~mata|会いましょう~verb~aimashō","Let's meet again."],["また~adv~mata|来週~time~raishū","See you next week."]]},
@@ -257,7 +258,10 @@ function sentenceLine(sentence,highlight=null,interactive=true){
       function drawForms(casual){
         rows.replaceChildren();
         for(const form of forms){
-          rows.append(add(el("div","sentence-verb-row"),el("small","",form.label),studyToken(casual?form.plainJp:form.jp,type,casual?form.plain:form.ro)));
+          const actual={...form,jp:casual?form.plainJp:form.jp,ro:casual?form.plain:form.ro,casual};
+          const row=add(el("div","sentence-verb-row sentence-form-with-examples"),el("small","",form.label),studyToken(actual.jp,type,actual.ro));
+          row.append(...searchFormExampleControl(null,actual,rows,()=>sentenceFormExamples(forms[0],actual,type)));
+          rows.append(row);
         }
       }
       drawForms(false);
@@ -1575,6 +1579,7 @@ function additionalVocabularyExamples(word){
   return [];
 }
 function vocabularyExamples(word,form=null){
+  if(form){const refined=humbleSayExamples(word,form);if(refined.length)return refined}
   const spellings=form?new Set([form.jp]):wordExampleSpellings(word);
   const headwords=new Set([form?.jp||word.polite||word.jp]
     .flatMap(value=>dictionaryHead(value).split(/[／/]/)).map(exampleSpelling).filter(Boolean));
@@ -2131,7 +2136,7 @@ function lookupWords(query){
 // subject; the glosses deliberately leave it open instead of assuming "I".
 const verbFormGlosses={
   "言う":["say","said"],
-  "申す":["say / give one's name","said / gave one's name",null,null,"let's say / introduce ourselves"],
+  "申す":["say / give one's name","said / gave one's name","do not / will not say (humble)","did not say (humble)","let me say / speak (humble)"],
   "呼ぶ":["call someone","called someone"],
   "行く":["go / will go","went"],
   "来る":["come / will come","came"],
@@ -2199,7 +2204,7 @@ function searchFormEnglish(word,form){
 
 // Per-form examples are loaded on demand from the same full-sentence
 // vocabulary practice library. Keep them independent of the lesson view.
-function searchFormExamples(word,form){
+function humbleSayExamples(word,form){
   // Use varied, natural first-person contexts for this humble verb instead
   // of attaching multiple time expressions to the same introduction.
   if(dictionaryHead(word.jp)==="申す"){
@@ -2207,36 +2212,36 @@ function searchFormExamples(word,form){
       "Present / future":[
         ["田中~noun~Tanaka|と~part~to","My name is Tanaka."],
         ["私~noun~watashi|から~part~kara|一言~noun~hitokoto","I will say a few words."],
-        ["後で~time~ato de|理由~noun~riyū|を~part~o","I will state the reason later."],
-        ["先に~adv~saki ni|名前~noun~namae|を~part~o","I will give my name first."],
+        ["率直に~adv~socchoku ni","I will speak frankly."],
+        ["私~noun~watashi|から~part~kara|先に~adv~saki ni","I will speak first."],
         ["最後に~adv~saigo ni|お礼~noun~orei|を~part~o","I will express my thanks at the end."]
       ],
       "Negative":[
-        ["名前~noun~namae|は~part~wa","I will not give my name."],
+        ["そのようなこと~noun~sono yō na koto|は~part~wa","I would not say such a thing."],
         ["私~noun~watashi|は~part~wa|何も~adv~nanimo","I will not say anything."],
-        ["理由~noun~riyū|は~part~wa","I will not state the reason."],
-        ["詳しいこと~noun~kuwashii koto|は~part~wa","I will not go into detail."],
-        ["そのようなこと~noun~sono yō na koto|は~part~wa","I would not say such a thing."]
+        ["余計なこと~noun~yokei na koto|は~part~wa","I will not say anything unnecessary."],
+        ["それ以上~adv~sore ijō|は~part~wa","I will not say any more."],
+        ["失礼なこと~noun~shitsurei na koto|は~part~wa","I will not say anything rude."]
       ],
       "Past":[
-        ["先に~adv~saki ni|名前~noun~namae|を~part~o","I gave my name first."],
+        ["先ほど~time~sakihodo|そう~adv~sō","I said so a moment ago."],
         ["私~noun~watashi|から~part~kara|一言~noun~hitokoto","I said a few words."],
-        ["昨日~time~kinō|理由~noun~riyū|を~part~o","I stated the reason yesterday."],
+        ["私~noun~watashi|から~part~kara|先に~adv~saki ni","I spoke first."],
         ["最後に~adv~saigo ni|お礼~noun~orei|を~part~o","I expressed my thanks at the end."],
         ["私~noun~watashi|も~part~mo|そう~adv~sō","I said the same thing."]
       ],
       "Past negative":[
-        ["名前~noun~namae|は~part~wa","I did not give my name."],
+        ["失礼なこと~noun~shitsurei na koto|は~part~wa","I did not say anything rude."],
         ["私~noun~watashi|は~part~wa|何も~adv~nanimo","I did not say anything."],
-        ["理由~noun~riyū|は~part~wa","I did not state the reason."],
-        ["詳しいこと~noun~kuwashii koto|は~part~wa","I did not go into detail."],
+        ["余計なこと~noun~yokei na koto|は~part~wa","I did not say anything unnecessary."],
+        ["それ以上~adv~sore ijō|は~part~wa","I did not say any more."],
         ["そのようなこと~noun~sono yō na koto|は~part~wa","I did not say such a thing."]
       ],
       "Suggestion":[
         ["私~noun~watashi|から~part~kara|一言~noun~hitokoto","Allow me to say a few words."],
         ["私~noun~watashi|が~part~ga|先に~adv~saki ni","Let me speak first."],
-        ["私~noun~watashi|から~part~kara|理由~noun~riyū|を~part~o","Let me state the reason."],
-        ["私~noun~watashi|から~part~kara|名前~noun~namae|を~part~o","Let me give my name first."],
+        ["率直に~adv~socchoku ni","Let me speak frankly."],
+        ["もう一度~adv~mō ichido","Let me say it once more."],
         ["最後に~adv~saigo ni|お礼~noun~orei|を~part~o","Allow me to express my thanks at the end."]
       ]
     };
@@ -2245,9 +2250,84 @@ function searchFormExamples(word,form){
       return {sentence,matches:exampleMatches(sentence.tokens,new Set([form.jp]))};
     });
   }
-  return vocabularyExamples(word,form);
+  return [];
 }
-function searchFormExampleControl(word,form,owner){
+function searchFormExamples(word,form){return vocabularyExamples(word,form)}
+// The labels in sentence popups differ from the vocabulary conjugator.
+function sentenceExampleStyle(form,type){
+  const labels={"Present positive":type==="adj"||type==="na"?"Present":"Present / future","Present negative":"Negative","Past positive":"Past","Past negative":"Past negative"};
+  return {...form,label:labels[form.label]||form.label};
+}
+function sentenceContextFormExamples(first,form,type){
+  const label=form.label,past=label.startsWith("Past"),negative=label.includes("negative");
+  const phrase=(p,en)=>{const sentence=sceneSentence(p+"|"+form.jp+"~"+type+"~"+form.ro,en);return {sentence,matches:exampleMatches(sentence.tokens,new Set([form.jp]))}};
+  if(type==="end"){
+    return [["私~noun~watashi","学生~noun~gakusei","I","a student"],["田中さん~noun~Tanaka-san","先生~noun~sensei","Mr. Tanaka","a teacher"],["これ~noun~kore","私の本~noun~watashi no hon","This","my book"],["あそこ~noun~asoko","駅~noun~eki","That place","the station"],["彼~noun~kare","会社員~noun~kaishain","He","a company employee"]].map(([sub,pred,en,meaning])=>phrase(sub+"|は~part~wa|"+pred,en+" "+(past?"was":en==="I"?"am":"is")+(negative?" not ":" ")+meaning+"."));
+  }
+  // Verbs that occur in lesson sentences but lack a standalone conjugatable
+  // dictionary entry. Use contextual Japanese and matching English clauses.
+  const extra={
+    "分かります":[["日本語~noun~nihongo|が~part~ga","understand Japanese","understood Japanese"],["意味~noun~imi|が~part~ga","understand the meaning","understood the meaning"],["理由~noun~riyū|が~part~ga","understand the reason","understood the reason"],["答え~noun~kotae|が~part~ga","know the answer","knew the answer"],["説明~noun~setsumei|が~part~ga","understand the explanation","understood the explanation"]],
+    "住んでいます":[["日本~noun~Nihon|に~part~ni","live in Japan","lived in Japan"],["東京~noun~Tōkyō|に~part~ni","live in Tokyo","lived in Tokyo"],["守谷~noun~Moriya|に~part~ni","live in Moriya","lived in Moriya"],["駅の近く~noun~eki no chikaku|に~part~ni","live near the station","lived near the station"],["家族と~noun~kazoku to|一緒に~adv~issho ni","live with my family","lived with my family"]],
+    "勉強しています":[["日本語~noun~nihongo|を~part~o","am studying Japanese","was studying Japanese"],["英語~noun~eigo|を~part~o","am studying English","was studying English"],["家~noun~ie|で~part~de","am studying at home","was studying at home"],["図書館~noun~toshokan|で~part~de","am studying in the library","was studying in the library"],["毎日~time~mainichi","study every day","studied every day"]],
+    "お願いします":[["今回~time~konkai|は~part~wa","will ask for your help this time","asked for your help this time"],["仕事~noun~shigoto|を~part~o","will ask you to do the work","asked you to do the work"],["説明~noun~setsumei|を~part~o","will ask for an explanation","asked for an explanation"],["先生~noun~sensei|に~part~ni","will ask the teacher","asked the teacher"],["予約~noun~yoyaku|を~part~o","will ask you to make a reservation","asked you to make a reservation"]],
+    "くださいます":[["先生~noun~sensei|が~part~ga|本~noun~hon|を~part~o","The teacher gives me a book","The teacher gave me a book"],["先生~noun~sensei|が~part~ga|資料~noun~shiryō|を~part~o","The teacher gives me study materials","The teacher gave me study materials"],["田中さん~noun~Tanaka-san|が~part~ga|お茶~noun~ocha|を~part~o","Mr. Tanaka gives me tea","Mr. Tanaka gave me tea"],["先生~noun~sensei|が~part~ga|アドバイス~noun~adobaisu|を~part~o","The teacher gives me advice","The teacher gave me advice"],["お客様~noun~okyakusama|が~part~ga|お土産~noun~omiyage|を~part~o","The guest gives me a souvenir","The guest gave me a souvenir"]]
+  };
+  const key=first.jp==="お願いいたします"?"お願いします":first.jp;
+  if(!extra[key])return [];
+  return extra[key].map(([p,present,previous])=>{
+    let en=past?previous:present;
+    if(key==="くださいます"){
+      if(negative)en=past?en.replace(" gave "," did not give "):en.replace(" gives "," does not give ");
+    }else{
+      if(negative){
+        if(past&&previous.startsWith("was "))en="was not "+previous.slice(4);
+        else if(!past&&present.startsWith("am "))en="am not "+present.slice(3);
+        else if(past){
+          const base=present.replace(/^will /,"").replace(/^am studying /,"study ");
+          en="did not "+base;
+        }else if(present.startsWith("will "))en="will not "+present.slice(5);
+        else en="do not "+present;
+      }
+      en="I "+en;
+    }
+    return phrase(p,en+".");
+  });
+}
+const sentenceFormAliases={"はきます":"履きます","すきです":"好きです","しずかです":"静かです","お好きです":"おすきです","むずかしいです":"難しいです","おもしろいです":"面白いです","やさしいです":"易しいです"};
+function sentenceFormExamples(first,actual,type){
+  const contextual=sentenceContextFormExamples(first,actual,type);
+  if(contextual.length)return contextual;
+  const adj=type==="adj"||type==="na",head=sentenceFormAliases[first.jp]||first.jp;
+  // Exact Japanese spelling first: kimasu (come) and kimasu (wear) must
+  // never be confused just because their readings match.
+  let word=entries("words",lessons).find(w=>wordForms(w)[0]?.jp===head);
+  if(!word&&!adj&&verbPracticeContexts[head])word={jp:head,polite:head,romaji:first.ro,type,en:""};
+  if(!word&&adj){
+    const root=head.replace(/です$/,"");
+    word=entries("words",lessons).find(w=>dictionaryHead(w.jp)===root&&["adj","na"].includes(w.type));
+  }
+  const styled=sentenceExampleStyle(actual,type);
+  if(!word)return vocabularyExamples({jp:first.jp,polite:first.jp,romaji:first.ro,type},styled);
+  const canonical=wordForms(word).find(f=>f.label===styled.label);
+  const target=canonical?(actual.casual?{...canonical,jp:canonical.plainJp,ro:canonical.plain,casual:true}:canonical):styled;
+  const examples=vocabularyExamples(word,target);
+  if(target.jp===actual.jp)return examples;
+  // Convert a spelling variant in the exact matching phrase only.
+  return examples.map(e=>{
+    const indexes=exampleMatches(e.sentence.tokens,new Set([target.jp]));
+    if(!indexes.size)return null;
+    const tokens=[];let replaced=false;const readings=sentenceReadings(e.sentence,target);
+    for(const [i,t] of e.sentence.tokens.entries()){
+      if(indexes.has(i)){if(!replaced){tokens.push([actual.jp,type,actual.ro]);replaced=true}}
+      else {replaced=false;tokens.push([t[0],t[1],readings?.[i]||t[2]])}
+    }
+    const sentence={...e.sentence,tokens,romaji:tokens.map(t=>t[2]||"").join(" ")};
+    return {...e,sentence,matches:exampleMatches(tokens,new Set([actual.jp]))};
+  }).filter(Boolean);
+}
+
+function searchFormExampleControl(word,form,owner,resolveExamples=null){
   let examples=null,index=0;
   const panel=el("div","search-form-example-panel");panel.hidden=true;
   const trigger=btn("Example",()=>{
@@ -2255,7 +2335,7 @@ function searchFormExampleControl(word,form,owner){
     for(const other of owner.querySelectorAll(".search-form-example-panel")){other.hidden=true;other._trigger.setAttribute("aria-expanded","false")}
     if(wasOpen)return;
     if(!examples){
-      examples=searchFormExamples(word,form);
+      examples=resolveExamples?resolveExamples():searchFormExamples(word,form);
       const count=el("small","example-count");count.setAttribute("aria-live","polite");
       const area=el("div","search-form-example-sentence");
       function draw(){
@@ -2276,6 +2356,7 @@ function searchFormExampleControl(word,form,owner){
 }
 
 function searchWordDetail(word,container){
+  if(dictionaryHead(word.jp)==="申す")container.append(para("Humble verb meaning “to say”. X to mōshimasu is a polite way to introduce yourself. The negative forms normally mean not saying something, rather than refusing to give your name.","muted"));
   if(word.usage)container.append(para(word.usage,"muted"));
   const variants=word.variantGroup?entries("words",lessons).filter(w=>w.variantGroup===word.variantGroup&&w.jp!==word.jp):[];
   if(variants.length){container.append(el("h3","","Related words"));for(const v of variants)container.append(add(el("div","search-related"),wordCard(v),el("span","",v.en)))}
@@ -3571,7 +3652,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState!==
 // Check installed PWA updates on launch, resume, reconnect and periodically.
 let offlinePdfStatus="";
 async function downloadOfflinePdfs(){if(!navigator.serviceWorker?.controller){offlinePdfStatus="Open the app once while connected, then try again.";render();return}if(offlinePdfStatus.startsWith("Downloading"))return;offlinePdfStatus="Downloading PDFs…";render();const channel=new MessageChannel();let timer=setTimeout(()=>{offlinePdfStatus="Download interrupted. Try again on Wi-Fi.";if(view==="settings")render();channel.port1.close()},240000);channel.port1.onmessage=({data})=>{if(data?.type!=="PDF_PROGRESS")return;offlinePdfStatus=data.done?`${data.saved} / ${data.total} PDFs available offline${data.saved===data.total?".":". Retry to download the rest."}`:`Downloading PDFs… ${data.saved} / ${data.total}`;if(view==="settings")render();if(data.done){clearTimeout(timer);channel.port1.close()}};navigator.serviceWorker.controller.postMessage({type:"CACHE_PDFS"},[channel.port2])}
-const APP_VERSION="3.5.15";
+const APP_VERSION="3.5.16";
 let updateRegistration=null, lastUpdateCheck=0, updateBusy=false, reloadPending=false, hadController=!!navigator.serviceWorker?.controller, updateTimer=null;
 let updateStatus="Automatic checks are enabled.",updateRecovery=false,observedWorker=null,updateRetryTimer=null,updateInitializing=false,updateListenerAdded=false;
 function setUpdateStatus(message,recovery=false){
