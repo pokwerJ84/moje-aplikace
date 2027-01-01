@@ -768,3 +768,34 @@ body > nav button .search-symbol::after{width:8px;right:-6px;bottom:-3px}
 .progress-practice-tools{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:12px;margin-top:10px}
 .progress-practice-tools > summary{font-weight:650;cursor:pointer;padding:6px;min-height:36px}
 .progress-practice-tools > .menu-item{margin:8px 0 0}
+
+/* Opposites: compact shared gold outline and equal collapsed card heights. */
+.vocabulary-opposite-pair {
+  grid-column: 1 / -1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  align-items: stretch;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid #d6ad45;
+  border-radius: 11px;
+}
+.vocabulary-opposite-pair > .vocabulary-word:not([open]) > .vocabulary-summary {
+  min-height: 64px;
+  height: 100%;
+}
+.vocabulary-opposite-pair:has(> .vocabulary-word[open]) {
+  align-items: start;
+}
+.vocabulary-opposite-pair > .vocabulary-word[open] {
+  grid-column: 1 / -1;
+  order: -1;
+}
+.vocabulary-list > .vocabulary-opposite-pair {
+  grid-template-columns: minmax(0,1fr);
+  grid-auto-rows: 1fr;
+}
+.vocabulary-list > .vocabulary-opposite-pair:has(> .vocabulary-word[open]) {
+  grid-auto-rows: auto;
+}
