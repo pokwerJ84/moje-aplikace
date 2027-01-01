@@ -652,9 +652,30 @@ function lessonVocabularySections(items,reviewIds,open,showLesson){
   }else appendGroups(sections,topics,4);
   return sections;
 }
-function vocabularyWordGrid(words,options){
-  const grid=el("div","vocabulary-grid");
-  for(const word of words)grid.append(compactWordCard(word,options));
+// Explicit adjective opposites: only pair words that are present in this grid.
+const adjectiveOpposites=new Map([
+  ["大きい","小さい"],["高い","安い"],["おいしい","まずい"],["易しい","難しい"],
+  ["暑い","寒い"],["長い","短い"],["面白い","つまらない"],["新しい","古い"],
+  ["いい","悪い"],["好き","嫌い"],["大好き","大嫌い"],["静か","にぎやか"],["暖かい","涼しい"]
+].flatMap(([a,b])=>[[a,b],[b,a]]));
+function vocabularyWordGrid(words,options,listMode=false){
+  const grid=el("div",listMode?"vocabulary-grid vocabulary-list":"vocabulary-grid");
+  const pending=new Set(words);
+  const adjectiveHead=word=>["adj","na"].includes(word.type)?dictionaryHead(word.jp):"";
+  for(const word of words){
+    if(!pending.delete(word))continue;
+    const head=adjectiveHead(word);
+    const opposite=adjectiveOpposites.get(head);
+    const partner=opposite&&words.find(candidate=>pending.has(candidate)&&candidate.type===word.type&&adjectiveHead(candidate)===opposite);
+    const card=compactWordCard(word,options);
+    if(!partner){grid.append(card);continue}
+    pending.delete(partner);
+    const pair=el("div","vocabulary-opposite-pair");
+    pair.setAttribute("role","group");
+    pair.setAttribute("aria-label","Opposite adjectives");
+    pair.append(card,compactWordCard(partner,options));
+    grid.append(pair);
+  }
   return grid;
 }
 function vocabularyGroups(list,items,showMatches,byTopic=false,scope=prefs.scope){
@@ -1375,8 +1396,7 @@ function drawList(kind){
     if(vocabularyMode()!=="list"){
       vocabularyGroups(list,items,Boolean(query),vocabularyMode()==="topic");
     }else{
-      const rows=el("div","vocabulary-grid vocabulary-list");
-      for(const word of items)rows.append(compactWordCard(word,{showLesson:true,showVerbClass:prefs.scope!=="all"}));
+      const rows=vocabularyWordGrid(items,{showLesson:true,showVerbClass:prefs.scope!=="all"},true);
       list.append(rows);
     }
     return;
@@ -2875,7 +2895,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState!==
 // Check installed PWA updates on launch, resume, reconnect and periodically.
 let offlinePdfStatus="";
 async function downloadOfflinePdfs(){if(!navigator.serviceWorker?.controller){offlinePdfStatus="Open the app once while connected, then try again.";render();return}if(offlinePdfStatus.startsWith("Downloading"))return;offlinePdfStatus="Downloading PDFs…";render();const channel=new MessageChannel();let timer=setTimeout(()=>{offlinePdfStatus="Download interrupted. Try again on Wi-Fi.";if(view==="settings")render();channel.port1.close()},240000);channel.port1.onmessage=({data})=>{if(data?.type!=="PDF_PROGRESS")return;offlinePdfStatus=data.done?`${data.saved} / ${data.total} PDFs available offline${data.saved===data.total?".":". Retry to download the rest."}`:`Downloading PDFs… ${data.saved} / ${data.total}`;if(view==="settings")render();if(data.done){clearTimeout(timer);channel.port1.close()}};navigator.serviceWorker.controller.postMessage({type:"CACHE_PDFS"},[channel.port2])}
-const APP_VERSION="3.5.9";
+const APP_VERSION="3.5.10";
 let updateRegistration=null, lastUpdateCheck=0, updateBusy=false, reloadPending=false, hadController=!!navigator.serviceWorker?.controller, updateTimer=null;
 let updateStatus="Automatic checks are enabled.",updateRecovery=false,observedWorker=null,updateRetryTimer=null,updateInitializing=false,updateListenerAdded=false;
 function setUpdateStatus(message,recovery=false){
