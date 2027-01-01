@@ -2127,6 +2127,76 @@ function lookupWords(query){
   }
   return matches.sort((a,b)=>b.score-a.score||a.word.romaji.length-b.word.romaji.length||a.word.lesson-b.word.lesson);
 }
+// English glosses for the actual conjugated forms. Japanese often omits the
+// subject; the glosses deliberately leave it open instead of assuming "I".
+const verbFormGlosses={
+  "言う":["say","said"],
+  "申す":["say / give one's name","said / gave one's name",null,null,"let's say / introduce ourselves"],
+  "呼ぶ":["call someone","called someone"],
+  "行く":["go / will go","went"],
+  "来る":["come / will come","came"],
+  "参る":["go or come","went or came"],
+  "いらっしゃる":["go, come or be present","went, came or was present","do not go or come / is not present","did not go or come / was not present"],
+  "食べる":["eat","ate"],
+  "着る":["put on / wear clothes","put on / wore clothes"],
+  "履く":["put on / wear shoes or lower-body clothing","put on / wore shoes or lower-body clothing"],
+  "脱ぐ":["take off clothes or shoes","took off clothes or shoes"],
+  "飲む":["drink","drank"],
+  "起きる":["get up","got up"],
+  "買う":["buy","bought"],
+  "見る":["see / watch","saw / watched"],
+  "聞く":["listen / hear","listened / heard"],
+  "読む":["read","read (past)"],
+  "分かります":["understand / know","understood / knew"],
+  "おっしゃる":["say","said"],
+  "いたす":["do","did"],
+  "書く":["write","wrote"],
+  "いる":["be present / exist","was present / existed","is not present / does not exist","was not present / did not exist","let's stay (there)"],
+  "勉強する":["study","studied"],
+  "料理する":["cook","cooked"],
+  "食事する":["have a meal","had a meal"],
+  "買い物する":["shop","shopped"],
+  "仕事する":["work","worked"]
+};
+const adjectiveFormGlosses={
+  "高い":"expensive / high / tall","安い":"cheap / inexpensive",
+  "寒い":"cold (weather)","暖かい":"warm (weather)","涼しい":"cool (weather)",
+  "元気":"well / energetic","お元気":"well","きれい":"clean / pretty"
+};
+const preferenceFormGlosses={
+  "好き":["like","do not like","liked","did not like"],
+  "おすき":["like","do not like","liked","did not like"],
+  "大好き":["love / really like","do not love / really like","loved / really liked","did not love / really like"],
+  "嫌い":["dislike","do not dislike","disliked","did not dislike"],
+  "大嫌い":["strongly dislike","do not strongly dislike","strongly disliked","did not strongly dislike"],
+  "だめ":["is no good / is not allowed","is not bad / is not prohibited","was no good / was not allowed","was not bad / was not prohibited"]
+};
+function searchFormEnglish(word,form){
+  const head=dictionaryHead(word.jp),label=form.label;
+  const verb=["verb","suruverb"].includes(word.type);
+  if(verb){
+    const gloss=verbFormGlosses[head];
+    if(!gloss)return word.en+" · "+label.toLowerCase()+" form";
+    const [base,past,negative,pastNegative,suggestion]=gloss;
+    const bare=base.replace(/ \/ will \w+$/,"");
+    switch(label){
+      case "Present / future":return base;
+      case "Negative":return negative||"do not / will not "+bare;
+      case "Past":return past;
+      case "Past negative":return pastNegative||"did not "+bare;
+      case "Suggestion":return suggestion||"let's "+bare;
+    }
+  }else{
+    const i=["Present","Negative","Past","Past negative"].indexOf(label);
+    if(i>=0){
+      if(preferenceFormGlosses[head])return preferenceFormGlosses[head][i];
+      const meaning=adjectiveFormGlosses[head]||word.en;
+      return ["is ","is not ","was ","was not "][i]+meaning;
+    }
+  }
+  return word.en+" · "+label.toLowerCase()+" form";
+}
+
 function searchWordDetail(word,container){
   if(word.usage)container.append(para(word.usage,"muted"));
   const variants=word.variantGroup?entries("words",lessons).filter(w=>w.variantGroup===word.variantGroup&&w.jp!==word.jp):[];
@@ -2134,7 +2204,10 @@ function searchWordDetail(word,container){
   const forms=wordForms(word);
   if(forms.length){
     container.append(el("h3","","Forms"));
-    for(const f of forms)container.append(add(el("div","search-related"),el("small","muted",f.label),studyToken(f.jp,word.type,f.ro),f.plain?el("small","muted",f.plain+" · "+f.plainJp):null));
+    for(const f of forms){
+      const translation=el("span","search-form-english",searchFormEnglish(word,f));translation.lang="en";
+      container.append(add(el("div","search-related search-form-row"),el("small","muted",f.label),studyToken(f.jp,word.type,f.ro),f.plain?el("small","muted search-form-casual",f.plain+" · "+f.plainJp):null,translation));
+    }
   }
   const examples=vocabularyExamples(word);
   if(examples.length){
@@ -3420,7 +3493,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState!==
 // Check installed PWA updates on launch, resume, reconnect and periodically.
 let offlinePdfStatus="";
 async function downloadOfflinePdfs(){if(!navigator.serviceWorker?.controller){offlinePdfStatus="Open the app once while connected, then try again.";render();return}if(offlinePdfStatus.startsWith("Downloading"))return;offlinePdfStatus="Downloading PDFs…";render();const channel=new MessageChannel();let timer=setTimeout(()=>{offlinePdfStatus="Download interrupted. Try again on Wi-Fi.";if(view==="settings")render();channel.port1.close()},240000);channel.port1.onmessage=({data})=>{if(data?.type!=="PDF_PROGRESS")return;offlinePdfStatus=data.done?`${data.saved} / ${data.total} PDFs available offline${data.saved===data.total?".":". Retry to download the rest."}`:`Downloading PDFs… ${data.saved} / ${data.total}`;if(view==="settings")render();if(data.done){clearTimeout(timer);channel.port1.close()}};navigator.serviceWorker.controller.postMessage({type:"CACHE_PDFS"},[channel.port2])}
-const APP_VERSION="3.5.13";
+const APP_VERSION="3.5.14";
 let updateRegistration=null, lastUpdateCheck=0, updateBusy=false, reloadPending=false, hadController=!!navigator.serviceWorker?.controller, updateTimer=null;
 let updateStatus="Automatic checks are enabled.",updateRecovery=false,observedWorker=null,updateRetryTimer=null,updateInitializing=false,updateListenerAdded=false;
 function setUpdateStatus(message,recovery=false){
