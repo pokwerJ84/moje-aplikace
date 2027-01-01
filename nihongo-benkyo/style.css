@@ -891,3 +891,7 @@ html:not([data-theme=dark]) .vocabulary-opposite-link[aria-pressed=true] {color:
 .search-form-example-header{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);margin-bottom:8px}
 .search-form-example-header .next-example{min-height:40px;font-size:12px}
 .search-form-example-sentence .sentence-line{flex-wrap:wrap;overflow:visible}
+
+/* Sentence-chip conjugations now use the same compact example controls. */
+.sentence-form-with-examples > .search-form-example-trigger{grid-column:1/-1;justify-self:start;min-height:38px;font-size:13px;padding:6px 12px}
+.sentence-form-with-examples > .search-form-example-panel{grid-column:1/-1;min-width:0}
