@@ -1494,9 +1494,18 @@ function fillBlanks(){header("Fill in the blanks","Complete the colored sentence
 let currentLesson=load("nb.currentLesson",1),reviewRecords=load("nb.reviewRecords",{}),reviewSession=[],reviewIndex=0,reviewReveal=false,reviewStarted=false,grammarTab="lesson",trainerVerb="";
 function menuItem(title,desc,fn){let b=btn("",fn,"menu-item");b.append(add(el("span","grow"),el("strong","",title),el("small","",desc)),el("span","menu-chevron","›"));return b}
 function launchLesson(id,to){currentLesson=Number(id);save("nb.currentLesson",currentLesson);chooseScope(id);blankScope="only:"+id;save("nb.blankScope",blankScope);nav(to)}
+function startVocabularyReview(){
+  if(!reviewStarted){
+    reviewSession=dueWords().slice(0,15);reviewIndex=0;reviewReveal=false;reviewStarted=true;
+  }
+  nav("review");
+}
 function progressPage(){
-  const total=progress(lessons);
-  header("Progress","Your study progress across all lessons.");
+  const total=progress(lessons),due=dueWords().length;
+  header("Progress & Review","Track your learning and revisit difficult items.");
+  main.append(smartReviewCard());
+  const wordReview=reviewStarted?"Resume vocabulary review":"Vocabulary review";
+  main.append(menuItem(wordReview,reviewStarted?(reviewIndex+" / "+reviewSession.length+" reviewed"):(due+" words ready · up to 15 per round"),startVocabularyReview));
   main.append(card(
     el("h3","","Vocabulary"),bar(total.learned,total.words),
     para(total.learned+" / "+total.words+" words learned","muted"),
@@ -1505,7 +1514,10 @@ function progressPage(){
   ));
   const lesson=findLesson(currentLesson)||lessons[0];
   if(lesson)main.append(menuItem("Continue lesson","Lesson "+titleId(lesson.id)+" · "+lesson.title,()=>launchLesson(lesson.id,"lesson")));
-  main.append(advancedProgressCard(),menuItem("Today's Study","Mixed interactive training",()=>launchMixed("daily")),menuItem("Daily review","Practice difficult words",()=>nav("review")));
+  main.append(advancedProgressCard(),menuItem("Today's Study","Mixed interactive training",()=>launchMixed("daily")));
+  const tools=el("details","progress-practice-tools");
+  tools.append(el("summary","","More practice"),menuItem("Flashcards & quiz","Choose lesson, direction and mode",()=>nav("practice")),menuItem("Fill in the blanks","Complete sentence cards",()=>nav("blanks")));
+  main.append(tools);
 }
 // Instant, local dictionary: search every lesson without changing study scope.
 let searchDialog=null, searchRefresh=null, searchIndexSource=null, searchIndex=[];
@@ -1618,20 +1630,14 @@ function openWordSearch(){
     }
     if(hits.length>visible)results.append(btn("Show more results",()=>{visible+=40;draw()},"full"));
   }
-  searchDialog=dialog;searchRefresh=draw;
+  searchDialog=dialog;searchRefresh=draw;updateNavigation();
   input.addEventListener("input",()=>{visible=40;results.scrollTop=0;draw()});
-  dialog.addEventListener("close",()=>{dialog.remove();searchDialog=null;searchRefresh=null;if(reloadPending)offerUpdate()});
+  dialog.addEventListener("close",()=>{dialog.remove();searchDialog=null;searchRefresh=null;updateNavigation();if(reloadPending)offerUpdate()});
   dialog.append(add(el("div","search-dialog-top"),titleRow,field,status),results);
   document.body.append(dialog);draw();dialog.showModal();input.focus();
 }
-function searchLaunchButton(){
-  const b=btn("",openWordSearch,"search-launch full");
-  b.append(el("span","search-symbol"),el("span","","Search vocabulary"),el("span","search-launch-hint","All lessons"));
-  return b;
-}
-
 function lessonLibrary(){header("Lessons","Choose a lesson to study.");if(!lessons.length){main.append(card(para("No lessons available on this device yet."),btn("Retry download",()=>syncLessons(true),"primary full"),btn("Import lesson pack",()=>fileInput.click(),"full")));return}if(lessons.length){
-    main.append(searchLaunchButton(),dailyStudyCard());
+    main.append(dailyStudyCard());
     const openVocabulary=btn("",()=>{chooseScope("all");nav("words")},"primary full vocabulary-library-button");
     const chevron=el("span","vocabulary-library-chevron","›");
     chevron.setAttribute("aria-hidden","true");
@@ -1956,7 +1962,29 @@ function grammarVerbTrainer(lesson){
   }
 }
 function dueWords(){let now=Date.now();return entries("words",lessons).filter(w=>!reviewRecords[key(w)]||reviewRecords[key(w)].due<=now).sort((a,b)=>(reviewRecords[key(a)]?.due||0)-(reviewRecords[key(b)]?.due||0))}
-function reviewPage(){header("Daily review","Review a small batch of words.");if(!reviewStarted){let due=dueWords();main.append(smartReviewCard(),card(el("h2","",due.length+" words ready"),para("Practice up to 15 words per session. Difficult words return sooner.","muted"),btn("Start review",()=>{reviewSession=due.slice(0,15);reviewIndex=0;reviewReveal=false;reviewStarted=true;render()},"primary full")),menuItem("Interactive Builder","Sentence building and grammar",()=>openInteractive("all")),menuItem("Flashcards & quiz","Choose lesson, direction and mode",()=>nav("practice")),menuItem("Fill in the blanks","Complete sentence cards",()=>nav("blanks")));return}let w=reviewSession[reviewIndex];if(!w){main.append(card(el("h2","","Review complete"),para(reviewIndex+" words reviewed"),btn("Back to review",()=>{reviewStarted=false;render()},"primary full")));return}main.append(para((reviewIndex+1)+" / "+reviewSession.length,"muted"),bar(reviewIndex,reviewSession.length));let box=card(wordCard(w));if(!reviewReveal)box.append(btn("Reveal meaning",()=>{reviewReveal=true;render()},"primary full"));else{box.append(el("h2","",w.en));let g=el("div","grid");for(let [name,days] of [["Again",0.007],["Hard",1],["Good",3],["Easy",7]])g.append(btn(name,()=>{let prev=reviewRecords[key(w)]?.interval||0;let interval=name==="Again"?days:Math.max(days,prev*(name==="Easy"?2.5:name==="Good"?1.8:1.2));reviewRecords[key(w)]={due:Date.now()+interval*86400000,interval};save("nb.reviewRecords",reviewRecords);reviewIndex++;reviewReveal=false;render()}));box.append(g)}main.append(box,btn("End session",()=>{reviewStarted=false;render()}))}
+function finishVocabularyReview(){reviewStarted=false;reviewSession=[];reviewIndex=0;reviewReveal=false;nav("progress")}
+function reviewPage(){
+  if(!reviewStarted){view="progress";render();return}
+  main.append(add(el("div","study-material-back-bar"),btn("← Progress",()=>nav("progress"),"study-material-back")));
+  header("Vocabulary review","Review a small batch of words.");
+  const w=reviewSession[reviewIndex];
+  if(!w){main.append(card(el("h2","","Review complete"),para(reviewIndex+" words reviewed"),btn("Back to Progress",finishVocabularyReview,"primary full")));return}
+  main.append(para((reviewIndex+1)+" / "+reviewSession.length,"muted"),bar(reviewIndex,reviewSession.length));
+  const box=card(wordCard(w));
+  if(!reviewReveal)box.append(btn("Reveal meaning",()=>{reviewReveal=true;render()},"primary full"));
+  else{
+    box.append(el("h2","",w.en));
+    const g=el("div","grid");
+    for(const [name,days] of [["Again",0.007],["Hard",1],["Good",3],["Easy",7]])g.append(btn(name,()=>{
+      const prev=reviewRecords[key(w)]?.interval||0;
+      const interval=name==="Again"?days:Math.max(days,prev*(name==="Easy"?2.5:name==="Good"?1.8:1.2));
+      reviewRecords[key(w)]={due:Date.now()+interval*86400000,interval};save("nb.reviewRecords",reviewRecords);
+      reviewIndex++;reviewReveal=false;render();
+    }));
+    box.append(g);
+  }
+  main.append(box,btn("End session",finishVocabularyReview));
+}
 // Offline interactive practice, using the same lesson data and progress records.
 const interactiveLabels={daily:"Today's Study",smart:"Smart Review","real-life":"Real-life Conversation",builder:"Sentence Builder",cloze:"Fill in the blanks",transform:"Change the sentence",conversation:"Conversation Practice",word:"Vocabulary",compare:"Grammar Comparison",pairs:"Match the Pairs",mistake:"Find the Mistake",simulator:"Conversation Simulator",exam:"Lesson Exam","exam-word":"Vocabulary"};
 let interactiveScope=load("nb.interactiveScope","all"),interactiveBack="lessons",interactiveSession=null,interactiveTransform=null;
@@ -2214,7 +2242,7 @@ function renderExamSummary(s){
   for(const [kind,label] of [["exam-word","Vocabulary"],["builder","Sentence building"],["cloze","Grammar"],["compare","Grammar comparison"],["mistake","Find the mistake"]]){
     const results=s.results.filter(x=>x?.kind===kind);if(results.length)box.append(row(el("span","",label),el("strong","",results.filter(x=>x.correct).length+"/"+results.length)));
   }
-  box.append(btn("Retake exam",()=>startExam(s.queue[0].lesson),"primary full"),btn("Back to Builder",()=>{interactiveSession=null;render()},"full"));main.append(box);
+  box.append(btn("Retake exam",()=>startExam(s.queue[0].lesson),"primary full"),btn(interactiveBack==="progress"?"Back to Progress":"Back to Builder",leaveInteractiveRound,"full"));main.append(box);
 }
 
 function interactivePools(ls=interactiveLessons()){
@@ -2320,7 +2348,7 @@ function dailyStudyCard(){
   return node;
 }
 function launchMixed(mode,scene=null){
-  interactiveScope="all";save("nb.interactiveScope",interactiveScope);interactiveBack=view==="lesson"?"lesson":"lessons";
+  interactiveScope="all";save("nb.interactiveScope",interactiveScope);interactiveBack=view==="progress"?"progress":view==="lesson"?"lesson":"lessons";
   if(scene)interactiveScene=scene;
   view="interactive";startInteractive(mode);
 }
@@ -2354,7 +2382,7 @@ function advancedProgressCard(){
   for(const [kind,label] of [["word","Vocabulary"],["builder","Sentence Builder"],["cloze","Grammar"],["conversation","Conversation"],["compare","Grammar Comparison"],["pairs","Match the Pairs"],["mistake","Find the Mistake"],["exam-word","Exam vocabulary"]]){
     const n=difficult.filter(q=>q.kind===kind).length;const records=Object.entries(interactiveRecords).filter(([key])=>{try{return JSON.parse(key)[0]===kind}catch{return false}}).map(([,v])=>v),attempts=records.reduce((a,r)=>a+(r.attempts||0),0),correct=records.reduce((a,r)=>a+(r.correct||0),0);block.append(row(add(el("span","grow"),el("strong","",label),el("small","muted",attempts?Math.round(correct/attempts*100)+"% correct · "+attempts+" attempts":"No recorded attempts")),el("strong","",n+" to review")));
   }
-  block.append(btn("Open Smart Review",()=>launchMixed("smart"),"full"));return block;
+  return block;
 }
 
 function interactiveQueue(mode,p){
@@ -2490,8 +2518,12 @@ function interactivePage(){
   main.append(modes,advancedPracticeCard(),smartReviewCard(),realLifeCard());
   if(interactiveBack==="lesson")main.append(btn("← Back to lesson",()=>nav("lesson"),"full"));
 }
+function leaveInteractiveRound(){
+  interactiveSession=null;interactiveTransform=null;
+  nav(interactiveBack==="progress"?"progress":"interactive");
+}
 function interactiveBackBar(){
-  return add(el("div","study-material-back-bar"),btn("← Builder",()=>{interactiveSession=null;interactiveTransform=null;nav("interactive")},"study-material-back"));
+  return add(el("div","study-material-back-bar"),btn(interactiveBack==="progress"?"← Progress":"← Builder",leaveInteractiveRound,"study-material-back"));
 }
 function interactiveWordButton(t,onClick,cls){
   const b=btn("",onClick,cls);b.append(studyToken(...[t[0],t[1],t[2]]));if(cls==="interactive-choice"&&String(t[2]||t[1]).length>15)b.classList.add("choice-long");return b;
@@ -2671,7 +2703,7 @@ function interactiveRound(){
     main.append(add(card(el("h2","",empty?"No suitable questions":"Round complete"),
       para(empty?(s.mode==="smart"?"No difficult or due items right now. You can study today’s round instead.":"Choose another lesson.") :s.correct+" / "+s.answered+" correct"+(s.skipped?" · "+s.skipped+" skipped":"")),
       btn(empty?"Choose lesson":"Practice again",()=>{if(empty){interactiveSession=null;render()}else startInteractive(s.mode)},"primary full"),
-      btn("Back to Builder",()=>{interactiveSession=null;render()},"full"))));
+      btn(interactiveBack==="progress"?"Back to Progress":"Back to Builder",leaveInteractiveRound,"full"))));
     return;
   }
   const tracker=add(el("div","interactive-tracker"),row(el("strong","","Question "+(s.index+1)+" / "+s.queue.length),el("small","","Lesson "+titleId(q.lesson))),bar(s.index,s.queue.length),row(el("small","",interactiveLabels[q.kind]),el("small","",s.correct+" correct")));
@@ -2774,10 +2806,27 @@ function chooseProgressBackup(){
 }
 
 function settings(){header("Settings","Your device, your study data.");let p=progress(lessons);main.append(card(el("h3","","Study progress"),para(p.learned+" / "+p.words+" words · "+p.slearned+" / "+p.sentences+" sentences"),bar(p.learned,p.words),btn("Export progress",()=>{let blob=new Blob([JSON.stringify({format:"nihongo-progress-v1",known,studyResults,interactiveRecords,interactiveStats,reviewRecords,examResults},null,2)],{type:"application/json"});let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="Nihongo_Progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},"full"),btn("Import progress backup",chooseProgressBackup,"full"),para("Merge a previous backup without removing existing progress.","muted")));let box=card(el("h3","","Lessons"),para("Import additional packs to add new lessons or replace existing lesson IDs. Your learned words and sentences stay marked.","muted"),btn("Import lesson pack",()=>fileInput.click(),"primary full"));main.append(box,card(el("h3","","Display"),btn(prefs.romaji?"Hide rōmaji":"Show rōmaji",()=>{prefs.romaji=!prefs.romaji;storePrefs();render()},"full")),card(el("h3","","Install on your phone"),para("iPhone: open in Safari, tap Share, then Add to Home Screen. Android: open in Chrome, tap the menu, then Install app or Add to Home screen."),para("Study packs and progress are stored locally in this browser or installed app. Import after installation if the browser and installed app use separate storage. Keep your downloaded pack as a backup. After the first successful download, the lesson library can open offline. PDFs are saved separately on this device when downloaded.","notice")),card(el("h3","","Offline PDFs"),para("Download the lesson PDFs once while connected to Wi-Fi. Study cards and exercises are already stored separately.","muted"),btn("Download all PDFs",downloadOfflinePdfs,"full"),para(offlinePdfStatus,"muted")),updateSettingsCard(),para("Nihongo Benkyo · v"+APP_VERSION+"","muted"))}
-function render(){main.replaceChildren();for(const b of document.querySelectorAll("nav button")){if(b.dataset.view===(["reader","lesson","notes","words","sentences","grammar"].includes(view)?"lessons":["practice","blanks"].includes(view)?"review":view))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}if(notice){let c=card(para(notice));if(!busy)c.append(btn("Dismiss",()=>{notice="";render()}));main.append(c)}if(view==="progress"||view==="home")progressPage();else if(view==="lessons")lessonLibrary();else if(view==="lesson")lessonPage();else if(view==="notes")notesPage();else if(view==="grammar")grammarPage();else if(view==="review")reviewPage();else if(view==="reader")reader();else if(view==="words"||view==="sentences")study(view);else if(view==="practice")practice();else if(view==="blanks")fillBlanks();else if(view==="interactive")interactivePage();else settings()}
-for(const b of document.querySelectorAll("nav button"))b.onclick=()=>b.dataset.view==="interactive"?openInteractive(interactiveScope):nav(b.dataset.view);$("#settings-top")?.addEventListener("click",()=>nav("settings"));
+function activeNavigationView(){
+  if(searchDialog)return "search";
+  if(["reader","lesson","notes","words","sentences","grammar"].includes(view))return "lessons";
+  if(["home","review","practice","blanks"].includes(view))return "progress";
+  if(view==="interactive"&&interactiveBack==="progress")return "progress";
+  return view;
+}
+function updateNavigation(){
+  for(const b of document.querySelectorAll("nav button")){
+    if(b.dataset.view===activeNavigationView())b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
+    if(b.dataset.view==="search")b.setAttribute("aria-expanded",String(Boolean(searchDialog)));
+  }
+}
+function handleNavigation(target){
+  if(target==="search")openWordSearch();
+  else if(target==="interactive")openInteractive(interactiveScope);
+  else nav(target);
+}
+function render(){main.replaceChildren();updateNavigation();if(notice){let c=card(para(notice));if(!busy)c.append(btn("Dismiss",()=>{notice="";render()}));main.append(c)}if(view==="progress"||view==="home")progressPage();else if(view==="lessons")lessonLibrary();else if(view==="lesson")lessonPage();else if(view==="notes")notesPage();else if(view==="grammar")grammarPage();else if(view==="review")reviewPage();else if(view==="reader")reader();else if(view==="words"||view==="sentences")study(view);else if(view==="practice")practice();else if(view==="blanks")fillBlanks();else if(view==="interactive")interactivePage();else settings()}
+for(const b of document.querySelectorAll("nav button"))b.onclick=()=>handleNavigation(b.dataset.view);$("#settings-top")?.addEventListener("click",()=>nav("settings"));
 $("#settings-top")?.before(sentenceSizeControl());
-const topSearch=btn("",openWordSearch,"quiet header-search");topSearch.setAttribute("aria-label","Search vocabulary");topSearch.title="Search vocabulary";topSearch.append(el("span","search-symbol"));$("#theme")?.before(topSearch);
 // Honor the theme chosen for the original layout before layouts were merged.
 const originalTheme=load("nb.layoutThemes",null)?.[1];
 if(originalTheme==="light"||originalTheme==="dark"){
@@ -2826,7 +2875,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState!==
 // Check installed PWA updates on launch, resume, reconnect and periodically.
 let offlinePdfStatus="";
 async function downloadOfflinePdfs(){if(!navigator.serviceWorker?.controller){offlinePdfStatus="Open the app once while connected, then try again.";render();return}if(offlinePdfStatus.startsWith("Downloading"))return;offlinePdfStatus="Downloading PDFs…";render();const channel=new MessageChannel();let timer=setTimeout(()=>{offlinePdfStatus="Download interrupted. Try again on Wi-Fi.";if(view==="settings")render();channel.port1.close()},240000);channel.port1.onmessage=({data})=>{if(data?.type!=="PDF_PROGRESS")return;offlinePdfStatus=data.done?`${data.saved} / ${data.total} PDFs available offline${data.saved===data.total?".":". Retry to download the rest."}`:`Downloading PDFs… ${data.saved} / ${data.total}`;if(view==="settings")render();if(data.done){clearTimeout(timer);channel.port1.close()}};navigator.serviceWorker.controller.postMessage({type:"CACHE_PDFS"},[channel.port2])}
-const APP_VERSION="3.5.8";
+const APP_VERSION="3.5.9";
 let updateRegistration=null, lastUpdateCheck=0, updateBusy=false, reloadPending=false, hadController=!!navigator.serviceWorker?.controller, updateTimer=null;
 let updateStatus="Automatic checks are enabled.",updateRecovery=false,observedWorker=null,updateRetryTimer=null,updateInitializing=false,updateListenerAdded=false;
 function setUpdateStatus(message,recovery=false){

@@ -723,20 +723,6 @@ html[data-sentence-size="small"] .interactive-choice .token-jp{font-size:10px}
 /* Offline vocabulary search. The modal never changes the active lesson or quiz. */
 .search-symbol{display:inline-block;position:relative;width:17px;height:17px;border:2px solid currentColor;border-radius:50%;flex:none;margin-right:3px}
 .search-symbol::after{content:"";position:absolute;width:8px;height:2px;background:currentColor;transform:rotate(45deg);right:-6px;bottom:-3px;border-radius:2px}
-.header-search{display:grid;place-items:center;min-height:44px;flex:none}
-body > header .brand{min-width:0}
-body > header .brand-mark{flex:none}
-body > header .brand > div{min-width:0}
-@media(max-width:430px){
- body > header{padding-inline:max(9px,env(safe-area-inset-left)) max(9px,env(safe-area-inset-right));gap:2px}
- body > header .brand{gap:5px}
- body > header .brand-mark{width:36px;height:36px;border-radius:10px}
- body > header .brand strong{font-size:15px;line-height:1.12}
- body > header .brand small{display:none}
- body > header .quiet{min-width:34px;padding:4px}
-}
-.search-launch{display:flex;align-items:center;gap:13px;text-align:left;background:var(--surface);color:var(--ink);border:1px solid var(--gold-border);min-height:48px;margin:8px 0 12px;padding:11px 14px;font-weight:650}
-.search-launch-hint{margin-left:auto;color:var(--muted);font-size:12px;font-weight:400}
 .word-search-dialog{box-sizing:border-box;position:fixed;inset:var(--nb-viewport-top,0px) 0 auto;margin:0 auto;width:min(100%,600px);max-width:100%;height:var(--nb-viewport-height,100dvh);max-height:var(--nb-viewport-height,100dvh);padding:0;border:0;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:contain}
 .word-search-dialog[open]{display:flex;flex-direction:column}
 .word-search-dialog::backdrop{background:#2c152bd0}
@@ -774,3 +760,11 @@ body > header .brand > div{min-width:0}
 .search-detail-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
 .search-detail-title button{font-size:12px}
 .search-example{padding:8px 0}
+
+
+/* Four stable navigation tabs: Lessons, Progress, Builder, Search. */
+body > nav button .search-symbol{width:19px;height:19px;margin:3px 4px 6px 0;font-size:inherit;line-height:1}
+body > nav button .search-symbol::after{width:8px;right:-6px;bottom:-3px}
+.progress-practice-tools{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:12px;margin-top:10px}
+.progress-practice-tools > summary{font-weight:650;cursor:pointer;padding:6px;min-height:36px}
+.progress-practice-tools > .menu-item{margin:8px 0 0}
