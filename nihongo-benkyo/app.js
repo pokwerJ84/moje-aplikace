@@ -1180,26 +1180,26 @@ function contextualExample(sentence,matches){
 }
 const adjectiveSentenceContexts={
   "大きい":["big",[["この家","kono ie","This house"],["あの犬","ano inu","That dog"],["この部屋","kono heya","This room"],["その車","sono kuruma","That car"],["このかばん","kono kaban","This bag"]]],
-  "小さい":["small",[["このかばん","kono kaban","This bag"],["私の部屋","watashi no heya","My room"],["あの犬","ano inu","That dog"],["この机","kono tsukue","This desk"],["駅の近くの店","eki no chikaku no mise","The shop near the station"]]],
+  "小さい":["small",[["このかばん","kono kaban","This bag"],["私の部屋","watashi no heya","My room"],["あの犬","ano inu","That dog"],["この机","kono tsukue","This desk"],["この店","kono mise","This shop"]]],
   "高い":["expensive",[["この時計","kono tokei","This watch"],["その車","sono kuruma","That car"],["この靴","kono kutsu","This pair of shoes"],["あのビル","ano biru","That building","tall"],["この山","kono yama","This mountain","high"]]],
   "安い":["inexpensive",[["この本","kono hon","This book"],["そのシャツ","sono shatsu","That shirt"],["この切符","kono kippu","This ticket"],["あのホテル","ano hoteru","That hotel"],["この傘","kono kasa","This umbrella"]]],
-  "おいしい":["delicious",[["このラーメン","kono rāmen","This ramen"],["このカレー","kono karē","This curry"],["今日の夕食","kyō no yūshoku","Today's dinner"],["そのケーキ","sono kēki","That cake"],["このコーヒー","kono kōhī","This coffee"]]],
+  "おいしい":["delicious",[["このラーメン","kono rāmen","This ramen"],["このカレー","kono karē","This curry"],["晩ご飯","bangohan","Dinner"],["そのケーキ","sono kēki","That cake"],["このコーヒー","kono kōhī","This coffee"]]],
   "まずい":["bad-tasting",[["この料理","kono ryōri","This dish"],["このスープ","kono sūpu","This soup"],["そのコーヒー","sono kōhī","That coffee"],["今日の昼ご飯","kyō no hirugohan","Today's lunch"],["このジュース","kono jūsu","This juice"]]],
-  "易しい":["easy",[["この問題","kono mondai","This question"],["今日のテスト","kyō no tesuto","Today's test"],["この練習","kono renshū","This exercise"],["この質問","kono shitsumon","This question"],["その宿題","sono shukudai","That homework"]]],
-  "難しい":["difficult",[["日本語","nihongo","Japanese"],["この問題","kono mondai","This question"],["今日のテスト","kyō no tesuto","Today's test"],["この漢字","kono kanji","This kanji"],["その宿題","sono shukudai","That homework"]]],
+  "易しい":["easy",[["この問題","kono mondai","This question"],["この質問","kono shitsumon","This question"],["この練習","kono renshū","This exercise"],["その質問","sono shitsumon","That question"],["日本語","nihongo","Japanese"]]],
+  "難しい":["difficult",[["日本語","nihongo","Japanese"],["英語","eigo","English"],["この質問","kono shitsumon","This question"],["その質問","sono shitsumon","That question"],["この本","kono hon","This book"]]],
   "暑い":["hot",[["東京","tōkyō","Tokyo"],["この部屋","kono heya","This room"],["沖縄","okinawa","Okinawa"],["大阪","ōsaka","Osaka"],["外","soto","It outside"]]],
   "寒い":["cold",[["北海道","hokkaidō","Hokkaido"],["この部屋","kono heya","This room"],["外","soto","It outside"],["長野","nagano","Nagano"],["この教室","kono kyōshitsu","This classroom"]]],
-  "長い":["long",[["この映画","kono eiga","This movie"],["この道","kono michi","This road"],["そのスカート","sono sukāto","That skirt"],["今日の会議","kyō no kaigi","Today's meeting"],["この橋","kono hashi","This bridge"]]],
+  "長い":["long",[["この映画","kono eiga","This movie"],["この道","kono michi","This road"],["そのスカート","sono sukāto","That skirt"],["その映画","sono eiga","That movie"],["この橋","kono hashi","This bridge"]]],
   "短い":["short",[["このスカート","kono sukāto","This skirt"],["この映画","kono eiga","This movie"],["今日の授業","kyō no jugyō","Today's lesson"],["この鉛筆","kono enpitsu","This pencil"],["この道","kono michi","This road"]]],
   "面白い":["interesting",[["この漫画","kono manga","This manga"],["その本","sono hon","That book"],["今日の授業","kyō no jugyō","Today's lesson"],["この映画","kono eiga","This movie"],["このゲーム","kono gēmu","This game"]]],
-  "つまらない":["boring",[["この映画","kono eiga","This movie"],["その本","sono hon","That book"],["今日の会議","kyō no kaigi","Today's meeting"],["このテレビ番組","kono terebi bangumi","This TV show"],["このゲーム","kono gēmu","This game"]]],
-  "新しい":["new",[["この車","kono kuruma","This car"],["その本","sono hon","That book"],["私の携帯電話","watashi no keitai denwa","My mobile phone"],["あの店","ano mise","That shop"],["この机","kono tsukue","This desk"]]],
+  "つまらない":["boring",[["この映画","kono eiga","This movie"],["その本","sono hon","That book"],["今日の授業","kyō no jugyō","Today's lesson"],["この漫画","kono manga","This manga"],["このゲーム","kono gēmu","This game"]]],
+  "新しい":["new",[["この車","kono kuruma","This car"],["その本","sono hon","That book"],["私の電話","watashi no denwa","My phone"],["あの店","ano mise","That shop"],["この机","kono tsukue","This desk"]]],
   "古い":["old",[["この家","kono ie","This house"],["あの建物","ano tatemono","That building"],["この車","kono kuruma","This car"],["その本","sono hon","That book"],["この時計","kono tokei","This watch"]]],
   "いい":["good",[["今日の天気","kyō no tenki","Today's weather"],["この映画","kono eiga","This movie"],["この計画","kono keikaku","This plan"],["このアイデア","kono aidea","This idea"],["このホテル","kono hoteru","This hotel"]]],
   "悪い":["bad",[["今日の天気","kyō no tenki","Today's weather"],["この道の状態","kono michi no jōtai","The condition of this road"],["今日の結果","kyō no kekka","Today's result"],["この音","kono oto","This sound"],["この計画","kono keikaku","This plan"]]],
   "静か":["quiet",[["この図書館","kono toshokan","This library"],["私の部屋","watashi no heya","My room"],["この公園","kono kōen","This park"],["あの町","ano machi","That town"],["この教室","kono kyōshitsu","This classroom"]]],
-  "にぎやか":["lively",[["この町","kono machi","This town"],["駅の前","eki no mae","The area in front of the station"],["この市場","kono ichiba","This market"],["その店","sono mise","That shop"],["今日の祭り","kyō no matsuri","Today's festival"]]],
-  "きれい":["beautiful",[["この公園","kono kōen","This park"],["この花","kono hana","This flower"],["あの海","ano umi","That sea"],["今日の空","kyō no sora","Today's sky"],["その庭","sono niwa","That garden"]]],
+  "にぎやか":["lively",[["この町","kono machi","This town"],["駅の前","eki no mae","The area in front of the station"],["この市場","kono ichiba","This market"],["その店","sono mise","That shop"],["この公園","kono kōen","This park"]]],
+  "きれい":["beautiful",[["この公園","kono kōen","This park"],["この花","kono hana","This flower"],["あの海","ano umi","That sea"],["今日の空","kyō no sora","Today's sky"],["この部屋","kono heya","This room"]]],
   "元気":["well",[["私","watashi","I"],["母","haha","My mother"],["父","chichi","My father"],["この犬","kono inu","This dog"],["娘","musume","My daughter"]]],
   "お元気":["well",[["お父さん","otōsan","Your father"],["お母さん","okāsan","Your mother"],["先生","sensei","Your teacher"],["おばあさん","obāsan","Your grandmother"],["おじいさん","ojīsan","Your grandfather"]]],
   "だめ":["not acceptable",[["この方法","kono hōhō","This method"],["この答え","kono kotae","This answer"],["この計画","kono keikaku","This plan"],["それ","sore","That"],["この時間","kono jikan","This time"]]],
@@ -1383,33 +1383,33 @@ function additionalVocabularyExamples(word){
     return fill([
       ["昨日~kinō~time|@|を|食べました~tabemashita~verb","I ate $ yesterday."],
       ["@|が|好き~suki~na|です","I enjoy eating $."],
-      ["今日~kyō~time|は|@|を|食べたいです~tabetai desu~verb","I want to eat $ today."],
+      ["今日~kyō~time|は|@|を|食べます~tabemasu~verb","I will eat $ today."],
       ["友達~tomodachi|と|@|を|食べます~tabemasu~verb","I'll eat $ with a friend."],
-      ["@|を|食べたことがあります~tabeta koto ga arimasu~verb|か","Have you ever eaten $?"]
+      ["@|を|食べます~tabemasu~verb|か","Will you eat $?"]
     ],gloss);
   }
   if(has("朝ご飯 昼ご飯 晩ご飯")){
     const m={"朝ご飯":"breakfast","昼ご飯":"lunch","晩ご飯":"dinner"}[jp];
-    return fill([["家~ie|で|@|を|食べます~tabemasu~verb","I eat $ at home."],["昨日~kinō~time|は|友達~tomodachi|と|@|を|食べました~tabemashita~verb","I had $ with a friend yesterday."],["@|は|何時~nanji~time|ですか","What time is $?"],["今日~kyō~time|の|@|は|何~nani|ですか","What's for $ today?"],["@|の|あと~ato~time|で|散歩します~sanpo shimasu~suruverb","I'll take a walk after $."]],m);
+    return fill([["家~ie|で|@|を|食べます~tabemasu~verb","I eat $ at home."],["昨日~kinō~time|は|友達~tomodachi|と|@|を|食べました~tabemashita~verb","I had $ with a friend yesterday."],["@|は|何時~nanji~time|ですか","What time is $?"],["今日~kyō~time|の|@|は|何~nani|ですか","What's for $ today?"],["明日~ashita~time|も|@|を|食べます~tabemasu~verb","I will eat $ tomorrow too."]],m);
   }
   if(group.startsWith("Drinks")||has("飲み物")){
     const m={"飲み物":"a drink","酒":"alcohol","日本酒":"sake","牛乳":"milk","アイスティー":"iced tea","アイスコーヒー":"iced coffee"}[jp]||word.en;
-    return fill([["昨日~kinō~time|@|を|飲みました~nomimashita~verb","I drank $ yesterday."],["@|を|ください~kudasai~verb","I'd like $, please."],["@|が|欲しい~hoshii~adj|です","I'd like $."],["友達~tomodachi|と|@|を|飲みます~nomimasu~verb","I'll drink $ with a friend."],["@|を|飲みます~nomimasu~verb|か","Would you like to drink $?"]],m);
+    return fill([["昨日~kinō~time|@|を|飲みました~nomimashita~verb","I drank $ yesterday."],["@|を|ください~kudasai~verb","I'd like $, please."],["今日~kyō~time|は|@|を|飲みます~nomimasu~verb","I will drink $ today."],["友達~tomodachi|と|@|を|飲みます~nomimasu~verb","I'll drink $ with a friend."],["@|を|飲みます~nomimasu~verb|か","Would you like to drink $?"]],m);
   }
   if(group==="Clothing vocabulary"||has("ワンピース 傘 机 スマホ 時計 家具 シャープペンシル")){
     const m={"服":"clothes","Tシャツ":"a T-shirt","ズボン":"trousers","スカート":"a skirt","着物":"a kimono","浴衣":"a yukata","靴下":"socks","ワンピース":"a dress","傘":"an umbrella","机":"a desk","スマホ":"a smartphone","時計":"a watch","家具":"furniture","シャープペンシル":"a mechanical pencil"}[jp]||word.en;
-    return fill([["昨日~kinō~time|@|を|買いました~kaimashita~verb","I bought $ yesterday."],["@|を|探しています~sagashite imasu~verb","I'm looking for $."],["店~mise|で|@|を|見ました~mimashita~verb","I saw $ in a shop."],["@|は|どこ~doko|に|あります~arimasu~verb|か","Where can I find $?"],["@|を|買いたいです~kaitai desu~verb","I'd like to buy $."]],m);
+    return fill([["昨日~kinō~time|@|を|買いました~kaimashita~verb","I bought $ yesterday."],["@|を|探しています~sagashite imasu~verb","I'm looking for $."],["店~mise|で|@|を|見ました~mimashita~verb","I saw $ in a shop."],["@|は|どこ~doko|に|あります~arimasu~verb|か","Where can I find $?"],["明日~ashita~time|@|を|買います~kaimasu~verb","I will buy $ tomorrow."]],m);
   }
   if(has("本屋 映画館 病院 駅 レストラン 空港 教室 事務所 コンビニ 喫茶店 カフェ 銀行 郵便局 図書館 店")){
     const m={"本屋":"the bookstore","映画館":"the cinema","病院":"the hospital","駅":"the station","レストラン":"a restaurant","空港":"the airport","教室":"the classroom","事務所":"the office","コンビニ":"the convenience store","喫茶店":"a coffee shop","カフェ":"a café","銀行":"the bank","郵便局":"the post office","図書館":"the library","店":"the shop"}[jp];
-    return fill([["明日~ashita~time|@|へ|行きます~ikimasu~verb","I'll go to $ tomorrow."],["@|は|どこ~doko|に|あります~arimasu~verb|か","Where is $?"],["@|まで|歩きます~arukimasu~verb","I'll walk to $."],["昨日~kinō~time|@|へ|行きました~ikimashita~verb","I went to $ yesterday."],["ここ~koko|から|@|まで|遠い~tōi~adj|ですか","Is it far from here to $?"]],m);
+    return fill([["明日~ashita~time|@|へ|行きます~ikimasu~verb","I'll go to $ tomorrow."],["@|は|どこ~doko|に|あります~arimasu~verb|か","Where is $?"],["友達~tomodachi|と|@|へ|行きます~ikimasu~verb","I will go to $ with a friend."],["昨日~kinō~time|@|へ|行きました~ikimashita~verb","I went to $ yesterday."],["今日~kyō~time|@|へ|行きます~ikimasu~verb|か","Will you go to $ today?"]],m);
   }
   if(has("トイレ お手洗い")){
     return fill([["@|は|どこ~doko|ですか","Where is the restroom?"],["すみません~sumimasen~phrase|@|を|借りてもいいですか~karite mo ii desu ka~verb","Excuse me, may I use the restroom?"],["駅~eki|に|@|が|あります~arimasu~verb|か","Is there a restroom at the station?"],["@|へ|行ってきます~itte kimasu~verb","I'll go to the restroom."],["この店~kono mise|の|@|は|きれい~kirei~na|です","The restroom in this shop is clean."]]);
   }
   if(has("日本 外国 アメリカ 渋谷 新宿 マイアミ 守谷 東京 チェコ イギリス")){
     const m={"外国":"a foreign country","チェコ":"Czechia","イギリス":"the UK","アメリカ":"the US","守谷":"Moriya"}[jp]||word.en;
-    return fill([["来年~rainen~time|@|へ|行きます~ikimasu~verb","I'll go to $ next year."],["@|に|友達~tomodachi|が|います~imasu~verb","I have a friend in $."],["去年~kyonen~time|@|へ|行きました~ikimashita~verb","I went to $ last year."],["@|で|写真~shashin|を|撮りました~torimashita~verb","I took photos in $."],["@|へ|行ったことがあります~itta koto ga arimasu~verb|か","Have you ever been to $?"]],m);
+    return fill([["来年~rainen~time|@|へ|行きます~ikimasu~verb","I'll go to $ next year."],["@|に|友達~tomodachi|が|います~imasu~verb","I have a friend in $."],["去年~kyonen~time|@|へ|行きました~ikimashita~verb","I went to $ last year."],["@|で|写真~shashin|を|撮りました~torimashita~verb","I took photos in $."],["明日~ashita~time|@|へ|行きます~ikimasu~verb|か","Will you go to $ tomorrow?"]],m);
   }
   if(has("外国語 英語 ネパール語 ヒンディー語 タミル語 ドイツ語")){
     const m=jp==="外国語"?"a foreign language":word.en;
@@ -1417,7 +1417,7 @@ function additionalVocabularyExamples(word){
   }
   if(has("卓球 サッカー 野球 相撲 クリケット")){
     const m=jp==="野球"?"baseball":word.en;
-    return fill([["@|が|好き~suki~na|です","I like $."],["テレビ~terebi|で|@|を|見ました~mimashita~verb","I watched $ on TV."],["友達~tomodachi|と|@|を|します~shimasu~verb",jp==="相撲"?"I practice sumo with a friend.":"I play $ with a friend."],["@|を|見るのが好きです~miru no ga suki desu~phrase","I like watching $."],["週末~shūmatsu~time|に|@|を|見に行きます~mi ni ikimasu~verb","I'll go to watch $ this weekend."]],m);
+    return fill([["@|が|好き~suki~na|です","I like $."],["テレビ~terebi|で|@|を|見ました~mimashita~verb","I watched $ on TV."],["友達~tomodachi|と|@|を|します~shimasu~verb",jp==="相撲"?"I practice sumo with a friend.":"I play $ with a friend."],["今日~kyō~time|@|を|見ます~mimasu~verb","I will watch $ today."],["明日~ashita~time|@|を|見ます~mimasu~verb","I will watch $ tomorrow."]],m);
   }
   const family={"家族":"my family","ご家族":"your family","祖父":"my grandfather","おじいさん":"your grandfather","祖母":"my grandmother","おばあさん":"your grandmother","父":"my father","父親":"my father","お父さん":"your father","母":"my mother","母親":"my mother","お母さん":"your mother","両親":"my parents","ご両親":"your parents","兄":"my older brother","お兄さん":"your older brother","姉":"my older sister","お姉さん":"your older sister","弟":"my younger brother","弟さん":"your younger brother","妹":"my younger sister","妹さん":"your younger sister","兄弟":"my siblings","ご兄弟":"your siblings","妻":"my wife","息子":"my son","娘":"my daughter","ご主人":"your husband","お子さん":"your child","夫":"my husband","母ちゃん":"Mom","父ちゃん":"Dad","じいちゃん":"Grandpa","ばあちゃん":"Grandma","兄ちゃん":"my big brother","姉ちゃん":"my big sister","旦那":"my husband","奥さん":"your wife"};
   if(casualFamilyGlosses[jp]){
@@ -1432,16 +1432,30 @@ function additionalVocabularyExamples(word){
   }
   if(family[jp]){
     const person=family[jp],plural=/parents|siblings/.test(person),own=!person.startsWith("your"),be=plural?"are":"is",have=plural?"Do":"Does",s=plural?"":"s",cap=person[0].toUpperCase()+person.slice(1);
-    if(!own)return fill([["@|は|日本~nihon|に|住んでいます~sunde imasu~verb|か",have+" $ live in Japan?"],["@|は|お元気~ogenki~na|ですか","How "+be+" $?"],["@|は|どこ~doko|に|います~imasu~verb|か","Where "+be+" $?"],["@|は|日本語~nihongo|を|話します~hanashimasu~verb|か",have+" $ speak Japanese?"],["@|と|旅行します~ryokō shimasu~suruverb|か","Will you travel with $?"]],person);
-    return fill([["@|は|日本~nihon|に|住んでいます~sunde imasu~verb",cap+" live"+s+" in Japan."],["昨日~kinō~time|@|と|電話~denwa|で|話しました~hanashimashita~verb","I spoke to $ on the phone yesterday."],["@|と|ご飯~gohan|を|食べます~tabemasu~verb","I'll eat with $."],["@|は|家~ie|に|います~imasu~verb",cap+" "+be+" at home."],["週末~shūmatsu~time|に|@|と|出かけます~dekakemasu~verb","I'll go out with $ this weekend."]],person);
+    if(jp==="兄弟")return fill([
+      ["@|が|二人~futari~time|います~imasu~verb","I have two siblings."],
+      ["@|と|ご飯~gohan|を|食べます~tabemasu~verb","I eat with my siblings."],
+      ["@|は|家~ie|に|います~imasu~verb","My siblings are at home."],
+      ["昨日~kinō~time|@|と|公園~kōen|へ|行きました~ikimashita~verb","Yesterday I went to the park with my siblings."],
+      ["@|は|日本~nihon|に|住んでいます~sunde imasu~verb","My siblings live in Japan."]
+    ]);
+    if(jp==="ご兄弟")return fill([
+      ["@|が|います~imasu~verb|か","Do you have any siblings?"],
+      ["@|は|何人~nannin~time|ですか","How many siblings do you have?"],
+      ["@|は|お元気~ogenki~na|ですか","Are your siblings well?"],
+      ["@|は|家~ie|に|います~imasu~verb|か","Are your siblings at home?"],
+      ["@|は|日本~nihon|に|住んでいます~sunde imasu~verb|か","Do your siblings live in Japan?"]
+    ]);
+    if(!own)return fill([["@|は|日本~nihon|に|住んでいます~sunde imasu~verb|か",have+" $ live in Japan?"],["@|は|お元気~ogenki~na|ですか","How "+be+" $?"],["@|は|どこ~doko|に|います~imasu~verb|か","Where "+be+" $?"],["@|は|家~ie|に|います~imasu~verb|か",be[0].toUpperCase()+be.slice(1)+" $ at home?"],["@|と|ご飯~gohan|を|食べます~tabemasu~verb|か","Will you eat with $?"]],person);
+    return fill([["@|は|日本~nihon|に|住んでいます~sunde imasu~verb",cap+" live"+s+" in Japan."],["昨日~kinō~time|@|と|公園~kōen|へ|行きました~ikimashita~verb","I went to the park with $ yesterday."],["@|と|ご飯~gohan|を|食べます~tabemasu~verb","I'll eat with $."],["@|は|家~ie|に|います~imasu~verb",cap+" "+be+" at home."],["@|は|元気~genki~na|です",cap+" "+be+" well."]],person);
   }
   if(has("日本人 外国人 アメリカ人 学生 先生 会社員 友達 クラスメイト 同僚")){
     const m={"日本人":"a Japanese person","外国人":"a person from abroad","アメリカ人":"an American","学生":"a student","先生":"a teacher","会社員":"a company employee","友達":"a friend","クラスメイト":"a classmate","同僚":"a colleague"}[jp];
-    return fill([["あの人~ano hito|は|@|です","That person is $."],["昨日~kinō~time|@|と|話しました~hanashimashita~verb","I talked with $ yesterday."],["@|と|ご飯~gohan|を|食べました~tabemashita~verb","I ate with $."],["今日~kyō~time|@|に|会います~aimasu~verb","I'll meet $ today."],["@|と|日本語~nihongo|で|話しました~hanashimashita~verb","I spoke Japanese with $."]],m);
+    return fill([["こちら~kochira|は|@|です","This person is $."],["昨日~kinō~time|@|と|映画~eiga|を|見ました~mimashita~verb","I watched a movie with $ yesterday."],["@|と|ご飯~gohan|を|食べました~tabemashita~verb","I ate with $."],["今日~kyō~time|@|と|公園~kōen|へ|行きます~ikimasu~verb","I will go to the park with $ today."],["@|と|日本語~nihongo|を|勉強します~benkyō shimasu~suruverb","I study Japanese with $."]],m);
   }
   if(/^[月火水木金土日]曜日$/.test(jp)||/^\d+月$/.test(jp)||/^\d+日$/.test(jp)||has("土日 週末")){
     const e=word.en,when=/曜日$/.test(jp)?"on "+e:/月$/.test(jp)?"in "+e:/日$/.test(jp)?"on the "+jp.slice(0,-1)+((n=>n%100>=11&&n%100<=13?"th":({1:"st",2:"nd",3:"rd"}[n%10]||"th"))(Number(jp.slice(0,-1)))):"on the weekend";
-    return fill([["@|に|友達~tomodachi|と|会います~aimasu~verb","I'll meet a friend $."],["@|に|買い物します~kaimono shimasu~suruverb","I'll go shopping $."],["@|に|病院~byōin|へ|行きます~ikimasu~verb","I'll go to the hospital $."],["@|に|映画~eiga|を|見ます~mimasu~verb","I'll watch a movie $."],["@|に|旅行します~ryokō shimasu~suruverb","I'll travel $."]],when);
+    return fill([["@|に|友達~tomodachi|と|ご飯~gohan|を|食べます~tabemasu~verb","I will eat with a friend $."],["@|に|買い物します~kaimono shimasu~suruverb","I'll go shopping $."],["@|に|病院~byōin|へ|行きます~ikimasu~verb","I'll go to the hospital $."],["@|に|映画~eiga|を|見ます~mimasu~verb","I'll watch a movie $."],["@|に|公園~kōen|へ|行きます~ikimasu~verb","I will go to the park $."]],when);
   }
   if(has("今朝 今晩 ゆうべ 毎朝 毎晩 一昨日 明後日 一昨年 去年 今年 来年 再来年 毎年 先々週 先週 今週 来週 再来週 先々月 先月 今月 来月 再来月 毎週 毎月 朝")){
     const past=/^(今朝|ゆうべ|一昨日|一昨年|去年|先)/.test(jp),recurring=jp.startsWith("毎")||jp==="朝";
@@ -1449,7 +1463,7 @@ function additionalVocabularyExamples(word){
     const verbs=[["本~hon|を","読みます","yomimasu","読みました","yomimashita","read a book","read a book"],["日本語~nihongo|を","勉強します","benkyō shimasu","勉強しました","benkyō shimashita","study Japanese","studied Japanese"],["友達~tomodachi|と|話します~hanashimasu~verb","","","話しました","hanashimashita","talk to a friend","talked to a friend"],["音楽~ongaku|を","聞きます","kikimasu","聞きました","kikimashita","listen to music","listened to music"],["公園~kōen|へ","行きます","ikimasu","行きました","ikimashita","go to the park","went to the park"]];
     // Longer periods are better with events than momentary activities.
     const long=/年|月|週/.test(jp);
-    const series=long?[["日本語~nihongo|を","勉強します","benkyō shimasu","勉強しました","benkyō shimashita","study Japanese","studied Japanese"],["友達~tomodachi|に","会います","aimasu","会いました","aimashita","meet a friend","met a friend"],["日本~nihon|へ","旅行します","ryokō shimasu","旅行しました","ryokō shimashita","travel to Japan","traveled to Japan"],["本~hon|を","買います","kaimasu","買いました","kaimashita","buy a book","bought a book"],["家族~kazoku|と","出かけます","dekakemasu","出かけました","dekakemashita","go out with my family","went out with my family"]]:verbs;
+    const series=long?[["日本語~nihongo|を","勉強します","benkyō shimasu","勉強しました","benkyō shimashita","study Japanese","studied Japanese"],["友達~tomodachi|と|ご飯~gohan|を","食べます","tabemasu","食べました","tabemashita","eat with a friend","ate with a friend"],["日本~nihon|へ","行きます","ikimasu","行きました","ikimashita","go to Japan","went to Japan"],["本~hon|を","買います","kaimasu","買いました","kaimashita","buy a book","bought a book"],["家族~kazoku|と|映画~eiga|を","見ます","mimasu","見ました","mimashita","watch a movie with my family","watched a movie with my family"]]:verbs;
     return series.map(([p,v,r,vp,rp,en,ep])=>make("@|"+(v?p+"|"+(past?vp:v)+"~"+(past?rp:r)+"~verb":past?"友達~tomodachi|と|"+vp+"~"+rp+"~verb":p),"I "+(past?ep:recurring?en:"will "+en)+" "+when+"."));
   }
   if(/^[一二三四五六七八九十]+人$/.test(jp)){
@@ -1462,10 +1476,10 @@ function additionalVocabularyExamples(word){
     return fill([[subject+"~"+reading+"|は|@|です",en+" is $."],[subject+"~"+reading+"|は|今年~kotoshi~time|@|に|なります~narimasu~verb",en+" will turn "+age+" this year."],["あの人~ano hito|は|@|ですか","Is that person $?"],[subject+"~"+reading+"|は|今年~kotoshi~time|@|に|なりました~narimashita~verb",en+" turned "+age+" this year."],["@|の|時~toki|の|写真~shashin|です","This is a photo from when I was $."]],word.en);
   }
   if(/^(?:\d+|[一二三四五六七八九十百千]+)$/.test(jp)){
-    return fill([["問題~mondai|の|答え~kotae|は|@|です","The answer to the problem is $."],["番号~bangō|は|@|です","The number is $."],["得点~tokuten|は|@|でした~deshita~end","The score was $."],["ここ~koko|に|@|を|書いてください~kaite kudasai~verb","Please write $ here."],["合計~gōkei|は|@|に|なりました~narimashita~verb","The total came to $."]]);
+    return fill([["問題~mondai|の|答え~kotae|は|@|です","The answer to the problem is $."],["番号~bangō|は|@|です","The number is $."],["得点~tokuten|は|@|でした~deshita~end","The score was $."],["ここ~koko|に|@|を|書きます~kakimasu~verb","I will write $ here."],["合計~gōkei|は|@|に|なりました~narimashita~verb","The total came to $."]]);
   }
   const season={"春":"spring","夏":"summer","秋":"autumn","冬":"winter"};
-  if(season[jp])return fill([["@|が|好き~suki~na|です","I like $."],["@|に|旅行します~ryokō shimasu~suruverb","I'll travel in $."],["@|は|何月~nangatsu~time|から|ですか","What month does $ start in?"],["@|に|家族~kazoku|と|出かけます~dekakemasu~verb","I'll go out with my family in $."],["@|の|写真~shashin|を|撮りました~torimashita~verb","I took photos of $."]],season[jp]);
+  if(season[jp])return fill([["@|が|好き~suki~na|です","I like $."],["@|に|日本~nihon|へ|行きます~ikimasu~verb","I will go to Japan in $."],["@|は|何月~nangatsu~time|から|ですか","What month does $ start in?"],["@|に|家族~kazoku|と|公園~kōen|へ|行きます~ikimasu~verb","I will go to the park with my family in $."],["@|の|写真~shashin|を|撮りました~torimashita~verb","I took photos of $."]],season[jp]);
 
   // Context-specific dialogues, questions and exceptional words.
   const dialogue={
@@ -1609,6 +1623,42 @@ function additionalVocabularyExamples(word){
   if(special[jp])return fill(special[jp]);
   return [];
 }
+// Learn from the course's vocabulary, conjugations and original sentences first.
+let exampleCourseSource=null,exampleCourseWords=null;
+function courseExampleVocabulary(){
+  if(exampleCourseSource===lessons&&exampleCourseWords)return exampleCourseWords;
+  const known=new Set();
+  const add=value=>{const v=exampleSpelling(String(value||"")).trim();if(v)known.add(v)};
+  for(const word of entries("words",lessons)){
+    for(const value of [word.jp,word.polite,word.kana])for(const part of dictionaryHead(value).split(/[／/]/))add(part);
+    for(const form of wordForms(word))for(const value of [form.jp,form.plainJp])add(value);
+  }
+  for(const l of lessons){
+    const sentences=[...l.sentences,...(l.questionsAndAnswers||[]).flatMap(q=>[q.question,q.answer]),...(l.exercises||[]).map(e=>e.answer)];
+    for(const sentence of sentences)for(const t of sentence?.tokens||[])add(t[0]);
+  }
+  exampleCourseSource=lessons;exampleCourseWords=known;return known;
+}
+function exampleCourseKnown(jp,known){
+  const text=exampleSpelling(jp);
+  if(!text||known.has(text))return true;
+  // Common noun phrases made of taught words (kono hon, watashi no hon).
+  for(const prefix of ["この","その","あの"]){
+    if(text.startsWith(prefix)&&known.has(prefix)&&known.has(text.slice(prefix.length)))return true;
+  }
+  const parts=text.split("の");
+  return parts.length>1&&parts.every(p=>p&&known.has(p));
+}
+function exampleDifficulty(entry){
+  const known=courseExampleVocabulary(),tokens=entry.sentence.tokens;
+  const unknown=tokens.filter(([jp,type],i)=>!entry.matches.has(i)&&!["part","end","punct"].includes(type)&&!exampleCourseKnown(jp,known)).length;
+  return {unknown,length:tokens.length,characters:sentenceText(entry.sentence).length};
+}
+function simpleExamples(entries,limit=5){
+  return entries.map((entry,index)=>({entry,index,...exampleDifficulty(entry)}))
+    .sort((a,b)=>a.unknown-b.unknown||(a.length-Number(Boolean(a.entry.lesson)))-(b.length-Number(Boolean(b.entry.lesson)))||Number(!a.entry.lesson)-Number(!b.entry.lesson)||a.characters-b.characters||a.index-b.index)
+    .slice(0,limit).map(x=>x.entry);
+}
 function vocabularyExamples(word,form=null){
   if(form){const refined=humbleSayExamples(word,form);if(refined.length)return refined}
   const spellings=form?new Set([form.jp]):wordExampleSpellings(word);
@@ -1616,10 +1666,8 @@ function vocabularyExamples(word,form=null){
     .flatMap(value=>dictionaryHead(value).split(/[／/]/)).map(exampleSpelling).filter(Boolean));
   const limit=5;
   const order=[...lessons].sort((a,b)=>Number(b.id===word.lesson)-Number(a.id===word.lesson));
-  const result=[];
-  const variants=[];
-  const seen=new Set();
-  for(const lesson of order){
+  const result=[],variants=[],seen=new Set();
+  for(const lesson of (!form&&casualFamilyGlosses[dictionaryHead(word.jp)]?[]:order)){
     for(const sentence of lesson.sentences){
       const key=sentenceText(sentence).replace(/[。！？、!?.,]/g,"");
       if(seen.has(key)||(form?.casual&&!exampleSpelling(sentenceText(sentence)).endsWith(form.jp)))continue;
@@ -1628,19 +1676,14 @@ function vocabularyExamples(word,form=null){
       seen.add(key);
       const entry={sentence,matches,lesson:lesson.id};
       if(exampleMatches(sentence.tokens,headwords).size)result.push(entry);
-      else if(variants.length<limit)variants.push(entry);
-      if(result.length===limit)return result;
+      else variants.push(entry);
     }
   }
-  // Prefer full sentences with the exact adjective or requested form. Other
-  // inflections are useful only after the contextual practice examples.
   const adjectiveExamples=adjectiveContextExamples(word,form);
-  const practice=adjectiveExamples.length?adjectiveExamples:form?[...practiceFormExamples(word,form),...extraVerbFormExamples(word,form)]:[
+  const practice=!form&&casualFamilyGlosses[dictionaryHead(word.jp)]?additionalVocabularyExamples(word):adjectiveExamples.length?adjectiveExamples:form?[...practiceFormExamples(word,form),...extraVerbFormExamples(word,form)]:[
     ...additionalVocabularyExamples(word),practiceWordExample(word),contextualWordPractice(word),...wordForms(word).flatMap(candidate=>
       dictionaryHead(word.polite)==="します"?practiceFormExamples(word,candidate):[practiceFormExample(word,candidate)])
   ];
-  if(!adjectiveExamples.length)result.push(...variants.slice(0,limit-result.length));
-  if(result.length===limit)return result;
   for(const sentence of practice){
     if(!sentence)continue;
     const key=sentenceText(sentence).replace(/[。！？、!?.,]/g,"");
@@ -1649,11 +1692,13 @@ function vocabularyExamples(word,form=null){
     if(!contextualExample(sentence,matches))continue;
     seen.add(key);
     sentence.romaji=sentence.tokens.map(token=>token[2]).join(" ");
-    result.push({sentence,matches});
-    if(result.length===limit)break;
+    const entry={sentence,matches};
+    if(exampleMatches(sentence.tokens,headwords).size)result.push(entry);
+    else variants.push(entry);
   }
-  if(adjectiveExamples.length&&result.length<limit)result.push(...variants.filter(entry=>!result.some(e=>sentenceText(e.sentence)===sentenceText(entry.sentence))).slice(0,limit-result.length));
-  return result;
+  // For exact conjugations, no other form may replace the requested form.
+  // For the headword, other inflections are useful only as a fallback.
+  return [...simpleExamples(result,limit),...simpleExamples(variants,Math.max(0,limit-result.length))];
 }
 function closeInlineExamples(container){
   for(const example of container.querySelectorAll(".inline-example:not([hidden])")){
@@ -2243,8 +2288,8 @@ function humbleSayExamples(word,form){
       "Present / future":[
         ["田中~noun~Tanaka|と~part~to","My name is Tanaka."],
         ["私~noun~watashi|から~part~kara|一言~noun~hitokoto","I will say a few words."],
-        ["率直に~adv~socchoku ni","I will speak frankly."],
-        ["私~noun~watashi|から~part~kara|先に~adv~saki ni","I will speak first."],
+        ["私~noun~watashi|が~part~ga|先に~adv~saki ni","I will speak first."],
+        ["ありがとう~phrase~arigatō|と~part~to","I will say thank you."],
         ["最後に~adv~saigo ni|お礼~noun~orei|を~part~o","I will express my thanks at the end."]
       ],
       "Negative":[
@@ -2302,7 +2347,7 @@ function sentenceContextFormExamples(first,form,type){
     "住んでいます":[["日本~noun~Nihon|に~part~ni","live in Japan","lived in Japan"],["東京~noun~Tōkyō|に~part~ni","live in Tokyo","lived in Tokyo"],["守谷~noun~Moriya|に~part~ni","live in Moriya","lived in Moriya"],["駅の近く~noun~eki no chikaku|に~part~ni","live near the station","lived near the station"],["家族と~noun~kazoku to|一緒に~adv~issho ni","live with my family","lived with my family"]],
     "勉強しています":[["日本語~noun~nihongo|を~part~o","am studying Japanese","was studying Japanese"],["英語~noun~eigo|を~part~o","am studying English","was studying English"],["家~noun~ie|で~part~de","am studying at home","was studying at home"],["図書館~noun~toshokan|で~part~de","am studying in the library","was studying in the library"],["毎日~time~mainichi","study every day","studied every day"]],
     "お願いします":[["今回~time~konkai|は~part~wa","will ask for your help this time","asked for your help this time"],["仕事~noun~shigoto|を~part~o","will ask you to do the work","asked you to do the work"],["説明~noun~setsumei|を~part~o","will ask for an explanation","asked for an explanation"],["先生~noun~sensei|に~part~ni","will ask the teacher","asked the teacher"],["予約~noun~yoyaku|を~part~o","will ask you to make a reservation","asked you to make a reservation"]],
-    "くださいます":[["先生~noun~sensei|が~part~ga|本~noun~hon|を~part~o","The teacher gives me a book","The teacher gave me a book"],["先生~noun~sensei|が~part~ga|資料~noun~shiryō|を~part~o","The teacher gives me study materials","The teacher gave me study materials"],["田中さん~noun~Tanaka-san|が~part~ga|お茶~noun~ocha|を~part~o","Mr. Tanaka gives me tea","Mr. Tanaka gave me tea"],["先生~noun~sensei|が~part~ga|アドバイス~noun~adobaisu|を~part~o","The teacher gives me advice","The teacher gave me advice"],["お客様~noun~okyakusama|が~part~ga|お土産~noun~omiyage|を~part~o","The guest gives me a souvenir","The guest gave me a souvenir"]]
+    "くださいます":[["先生~noun~sensei|が~part~ga|本~noun~hon|を~part~o","The teacher gives me a book","The teacher gave me a book"],["先生~noun~sensei|が~part~ga|水~noun~mizu|を~part~o","The teacher gives me water","The teacher gave me water"],["田中さん~noun~Tanaka-san|が~part~ga|お茶~noun~ocha|を~part~o","Mr. Tanaka gives me tea","Mr. Tanaka gave me tea"],["先生~noun~sensei|が~part~ga|コーヒー~noun~kōhī|を~part~o","The teacher gives me coffee","The teacher gave me coffee"],["田中さん~noun~Tanaka-san|が~part~ga|パン~noun~pan|を~part~o","Mr. Tanaka gives me bread","Mr. Tanaka gave me bread"]]
   };
   const key=first.jp==="お願いいたします"?"お願いします":first.jp;
   if(!extra[key])return [];
@@ -2328,7 +2373,7 @@ function sentenceContextFormExamples(first,form,type){
 const sentenceFormAliases={"はきます":"履きます","すきです":"好きです","しずかです":"静かです","お好きです":"おすきです","むずかしいです":"難しいです","おもしろいです":"面白いです","やさしいです":"易しいです"};
 function sentenceFormExamples(first,actual,type){
   const contextual=sentenceContextFormExamples(first,actual,type);
-  if(contextual.length)return contextual;
+  if(contextual.length)return simpleExamples(contextual);
   const adj=type==="adj"||type==="na",head=sentenceFormAliases[first.jp]||first.jp;
   // Exact Japanese spelling first: kimasu (come) and kimasu (wear) must
   // never be confused just because their readings match.
@@ -3685,7 +3730,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState!==
 // Check installed PWA updates on launch, resume, reconnect and periodically.
 let offlinePdfStatus="";
 async function downloadOfflinePdfs(){if(!navigator.serviceWorker?.controller){offlinePdfStatus="Open the app once while connected, then try again.";render();return}if(offlinePdfStatus.startsWith("Downloading"))return;offlinePdfStatus="Downloading PDFs…";render();const channel=new MessageChannel();let timer=setTimeout(()=>{offlinePdfStatus="Download interrupted. Try again on Wi-Fi.";if(view==="settings")render();channel.port1.close()},240000);channel.port1.onmessage=({data})=>{if(data?.type!=="PDF_PROGRESS")return;offlinePdfStatus=data.done?`${data.saved} / ${data.total} PDFs available offline${data.saved===data.total?".":". Retry to download the rest."}`:`Downloading PDFs… ${data.saved} / ${data.total}`;if(view==="settings")render();if(data.done){clearTimeout(timer);channel.port1.close()}};navigator.serviceWorker.controller.postMessage({type:"CACHE_PDFS"},[channel.port2])}
-const APP_VERSION="3.5.18";
+const APP_VERSION="3.5.19";
 let updateRegistration=null, lastUpdateCheck=0, updateBusy=false, reloadPending=false, hadController=!!navigator.serviceWorker?.controller, updateTimer=null;
 let updateStatus="Automatic checks are enabled.",updateRecovery=false,observedWorker=null,updateRetryTimer=null,updateInitializing=false,updateListenerAdded=false;
 function setUpdateStatus(message,recovery=false){
