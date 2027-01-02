@@ -167,6 +167,10 @@ function sentenceWordLookup(jp,ro){
   return best;
 }
 const sentenceWordNotes={
+  "子供":{meaning:"child / children",note:"Kodomo can refer to one child or several children. In kodomo ga futari imasu, futari indicates the number of children.",examples:[["子供~noun~kodomo|が~part~ga|います~verb~imasu","I have a child."]]},
+  "子ども":{meaning:"child / children",note:"Another common spelling of 子供 (kodomo)."},
+  "二人":{meaning:"two people",note:"Futari is the irregular counter for two people. Hitori means one person; for three or more, use forms such as sannin (three people).",related:[["一人","hitori","one person"],["三人","sannin","three people"]]},
+
   "おはようございます":{meaning:"Good morning (polite)",note:"A fixed greeting, not a verb to conjugate.",fixedExpression:true},
   "おやすみなさい":{meaning:"Good night",note:"A polite expression used when saying good night. Oyasumi is the casual version.",related:[["おやすみ","oyasumi","good night · casual"]],fixedExpression:true,examples:[["お母さん~noun~okāsan|おやすみなさい~phrase~oyasuminasai","Good night, Mum."]]},
   "こんばんは":{meaning:"Good evening",note:"A standard evening greeting.",fixedExpression:true},
@@ -206,11 +210,11 @@ function drawSentenceWordDetail(panel,sentence,jp,type,ro){
     }
   }
 }
-function closeSentenceVerbPanels(except=null){
-  for(const button of main.querySelectorAll(".sentence-verb-button[aria-expanded=true],.sentence-word-button[aria-expanded=true]")){
+function closeSentenceVerbPanels(except=null,root=main){
+  for(const button of root.querySelectorAll(".sentence-verb-button[aria-expanded=true],.sentence-word-button[aria-expanded=true]")){
     if(button!==except)button.setAttribute("aria-expanded","false");
   }
-  for(const panel of main.querySelectorAll(".sentence-verb-panel:not([hidden])")){
+  for(const panel of root.querySelectorAll(".sentence-verb-panel:not([hidden])")){
     if(panel._trigger!==except)panel.hidden=true;
   }
 }
@@ -230,7 +234,7 @@ function sentenceLine(sentence,highlight=null,interactive=true){
     const trigger=btn("",event=>{
       event.stopPropagation();
       const wasOpen=trigger.getAttribute("aria-expanded")==="true";
-      closeSentenceVerbPanels();
+      closeSentenceVerbPanels(null,wrapper.closest(".word-search-dialog")||main);
       if(wasOpen)return;
       if(!panel){panel=el("div","sentence-verb-panel");wrapper.append(panel)}
       panel.replaceChildren(el("strong","sentence-verb-heading",forms.length?(adjectival?"Adjective forms":"Verb forms"):"Word details"));
@@ -2359,6 +2363,7 @@ function searchFormExampleControl(word,form,owner,resolveExamples=null){
   const panel=el("div","search-form-example-panel");panel.hidden=true;
   const trigger=btn("Example",()=>{
     const wasOpen=!panel.hidden;
+    if(!resolveExamples)closeSentenceVerbPanels(null,owner.closest(".word-search-dialog")||owner);
     for(const other of owner.querySelectorAll(".search-form-example-panel")){other.hidden=true;other._trigger.setAttribute("aria-expanded","false")}
     if(wasOpen)return;
     if(!examples){
@@ -2370,7 +2375,7 @@ function searchFormExampleControl(word,form,owner,resolveExamples=null){
         if(!e){count.textContent="";area.replaceChildren(para("No example is available for this form.","muted"));return}
         const tokens=formExampleTokens(e.sentence,form),matches=exampleMatches(tokens,new Set([form.jp]));
         count.textContent=(index+1)+" / "+examples.length;
-        area.replaceChildren(sentenceLine({...e.sentence,tokens},matches,false),englishReveal(e.sentence.en));
+        area.replaceChildren(sentenceLine({...e.sentence,tokens},matches,!resolveExamples),englishReveal(e.sentence.en));
       }
       const next=examples.length>1?btn("Next example",()=>{index=(index+1)%examples.length;draw()},"next-example"):null;
       panel.append(add(el("div","search-form-example-header"),count,next),area);draw();
@@ -2398,7 +2403,7 @@ function searchWordDetail(word,container){
   const examples=vocabularyExamples(word);
   if(examples.length){
     let index=0;const area=el("div","search-example");
-    function draw(){const e=examples[index];area.replaceChildren(sentenceLine(e.sentence,e.matches,false),para(e.sentence.en,""))}
+    function draw(){const e=examples[index];area.replaceChildren(sentenceLine(e.sentence,e.matches),para(e.sentence.en,""))}
     container.append(add(el("div","search-detail-title"),el("h3","","Example"),examples.length>1?btn("Next example",()=>{index=(index+1)%examples.length;draw()}):null),area);draw();
   }
   if(!container.childElementCount)container.append(para("No additional forms or examples in the lessons.","muted"));
@@ -2423,6 +2428,7 @@ function openWordSearch(){
     for(const {word,form} of hits.slice(0,visible)){
       const detail=el("div","search-word-detail");detail.hidden=true;
       const button=btn("",()=>{
+        closeSentenceVerbPanels(null,dialog);
         if(opened&&opened!==detail){opened.hidden=true;opened._button.setAttribute("aria-expanded","false")}
         const show=detail.hidden;detail.hidden=!show;button.setAttribute("aria-expanded",String(show));opened=show?detail:null;
         if(show&&!detail.childElementCount)searchWordDetail(word,detail);
@@ -3679,7 +3685,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState!==
 // Check installed PWA updates on launch, resume, reconnect and periodically.
 let offlinePdfStatus="";
 async function downloadOfflinePdfs(){if(!navigator.serviceWorker?.controller){offlinePdfStatus="Open the app once while connected, then try again.";render();return}if(offlinePdfStatus.startsWith("Downloading"))return;offlinePdfStatus="Downloading PDFs…";render();const channel=new MessageChannel();let timer=setTimeout(()=>{offlinePdfStatus="Download interrupted. Try again on Wi-Fi.";if(view==="settings")render();channel.port1.close()},240000);channel.port1.onmessage=({data})=>{if(data?.type!=="PDF_PROGRESS")return;offlinePdfStatus=data.done?`${data.saved} / ${data.total} PDFs available offline${data.saved===data.total?".":". Retry to download the rest."}`:`Downloading PDFs… ${data.saved} / ${data.total}`;if(view==="settings")render();if(data.done){clearTimeout(timer);channel.port1.close()}};navigator.serviceWorker.controller.postMessage({type:"CACHE_PDFS"},[channel.port2])}
-const APP_VERSION="3.5.17";
+const APP_VERSION="3.5.18";
 let updateRegistration=null, lastUpdateCheck=0, updateBusy=false, reloadPending=false, hadController=!!navigator.serviceWorker?.controller, updateTimer=null;
 let updateStatus="Automatic checks are enabled.",updateRecovery=false,observedWorker=null,updateRetryTimer=null,updateInitializing=false,updateListenerAdded=false;
 function setUpdateStatus(message,recovery=false){
