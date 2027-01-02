@@ -952,3 +952,12 @@ html:not([data-theme=dark]) .vocabulary-opposite-link[aria-pressed=true] {color:
 .guided-end{padding:14px 0}
 .guided-end .guided-next,.interactive-question .guided-next,.card>.guided-next{width:100%;margin:8px 0}
 @media(max-width:360px){.guided-step-bar .guided-next{flex-basis:100%}.lesson-start{padding:14px 10px}.lesson-start-copy strong{font-size:17px}}
+
+/* Number reference: compact groups; irregular readings are marked in accent. */
+.number-reference-group{border:1px solid var(--line);border-radius:10px;margin:6px 0;padding:0 6px 6px}
+.number-reference-group>summary{font-size:13px;font-weight:650;padding:9px 3px;cursor:pointer;color:var(--ink)}
+.number-reference .counter-reference-row{grid-template-columns:minmax(4ch,6ch) minmax(0,1fr) minmax(0,30%);gap:6px;padding:7px}
+.number-reference .counter-reference-number{font-size:12px}
+.number-reference-current{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 3px}
+.number-search-result{padding:12px}
+.number-search-heading{display:grid;gap:3px}

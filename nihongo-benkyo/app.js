@@ -198,6 +198,118 @@ function counterNumber(raw){
   if(raw.includes("十")){const [a,b]=raw.split("十");return (a?digits.indexOf(a):1)*10+(b?digits.indexOf(b):0)}
   return digits.indexOf(raw);
 }
+// Reference numbers are not extra learned-word IDs. Keep prices and counters distinct.
+const numberDigits=["zero","ichi","ni","san","yon","go","roku","nana","hachi","kyū"];
+const numberKanji="〇一二三四五六七八九";
+const numberHundreds=["","hyaku","nihyaku","sanbyaku","yonhyaku","gohyaku","roppyaku","nanahyaku","happyaku","kyūhyaku"];
+const numberThousands=["","sen","nisen","sanzen","yonsen","gosen","rokusen","nanasen","hassen","kyūsen"];
+const specialNumbers=new Set([300,600,800,3000,8000]);
+function numberReading(n){
+  if(!Number.isInteger(n)||n<0||n>99999)return "";
+  if(n<10)return numberDigits[n];
+  const parts=[];
+  if(n>=10000){parts.push(numberDigits[Math.floor(n/10000)]+"man");n%=10000}
+  if(n>=1000){parts.push(numberThousands[Math.floor(n/1000)]);n%=1000}
+  if(n>=100){parts.push(numberHundreds[Math.floor(n/100)]);n%=100}
+  if(n>=10){parts.push((n>=20?numberDigits[Math.floor(n/10)]:"")+"jū");n%=10}
+  if(n)parts.push(numberDigits[n]);
+  return parts.join(" ");
+}
+function numberJapanese(n){
+  if(n===0)return "零";
+  let out="";
+  for(const [place,mark] of [[10000,"万"],[1000,"千"],[100,"百"],[10,"十"]]){
+    const digit=Math.floor(n/place);if(digit)out+=(digit===1&&place!==10000?"":numberKanji[digit])+mark;n%=place;
+  }
+  return out+(n?numberKanji[n]:"");
+}
+function numberValue(raw){
+  if(/^\d{1,5}$/.test(raw))return Number(raw);
+  if(raw==="零"||raw==="〇"||raw==="ゼロ")return 0;
+  if(!/^[一二三四五六七八九十百千万]+$/.test(raw))return null;
+  let value=0,digit=0,last=100000;
+  for(const c of raw){
+    const unit={十:10,百:100,千:1000,万:10000}[c];
+    if(unit){if(unit>=last)return null;value+=(digit||1)*unit;digit=0;last=unit}
+    else{if(digit)return null;digit=numberKanji.indexOf(c)}
+  }
+  const n=value+digit;
+  // Only accept valid number spellings, not arbitrary strings of numeral kanji.
+  return n<=99999&&(numberJapanese(n)===raw||numberJapanese(n).replace(/^一万/,"万")===raw)?n:null;
+}
+function numberReference(jp){
+  const head=dictionaryHead(jp).normalize("NFKC").trim().replace(/,/g,"");
+  const currency=/^¥|円$/.test(head);
+  const raw=head.replace(/^¥/,"").replace(/円$/,"");
+  if(head==="円"||head==="¥")return {key:"numbers",active:null,currency:true};
+  const n=numberValue(raw);
+  return n===null?null:{key:"numbers",active:n,currency};
+}
+const numberGroups=[
+  ["Basic numbers · 0–20",Array.from({length:21},(_,i)=>i)],
+  ["Tens · 30–90",Array.from({length:7},(_,i)=>(i+3)*10)],
+  ["Hundreds · 100–900",Array.from({length:9},(_,i)=>(i+1)*100)],
+  ["Thousands · 1,000–9,000",Array.from({length:9},(_,i)=>(i+1)*1000)],
+  ["Ten thousands · 10,000–90,000",Array.from({length:9},(_,i)=>(i+1)*10000)]
+];
+function numberRowReading(n){
+  return ({0:"zero / rei",4:"yon / shi",7:"nana / shichi",9:"kyū / ku"})[n]||numberReading(n);
+}
+function numberGroupIndex(n){
+  return n==null?2:n<21?0:n<100?1:n<1000?2:n<10000?3:4;
+}
+function numberReferencePanel(found){
+  const panel=el("div","number-reference-groups");
+  const {active,currency}=found;
+  panel.append(para("Special readings: 300 sanbyaku · 600 roppyaku · 800 happyaku · 3,000 sanzen · 8,000 hassen.","muted counter-reference-note"));
+  panel.append(para("500 = gohyaku (regular)."+(currency?" Add en for yen.":""),"muted counter-reference-note"));
+  if(active!==null&&!numberGroups.some(([,ns])=>ns.includes(active))){
+    panel.append(add(el("div","number-reference-current"),studyToken(numberJapanese(active)+(currency?"円":""),"time",numberReading(active)+(currency?"-en":"")),el("strong","",active.toLocaleString("en-US")+(currency?" yen":""))));
+  }
+  for(const [i,[title,ns]] of numberGroups.entries()){
+    const group=el("details","number-reference-group");group.open=i===numberGroupIndex(active);
+    group.append(el("summary","",title));
+    const list=el("ol","counter-reference-list");
+    for(const n of ns){
+      const reading=numberRowReading(n);
+      const item=add(el("li","counter-reference-row"),el("span","counter-reference-number",n.toLocaleString("en-US")),add(el("div","counter-reference-reading"),el("strong","",reading),el("small","muted",numberJapanese(n))),el("span","counter-reference-meaning",currency?numberReading(n)+"-en":specialNumbers.has(n)?"Special":""));
+      if(n===active)item.setAttribute("aria-current","true");
+      if(specialNumbers.has(n))item.classList.add("counter-special");
+      list.append(item);
+    }
+    group.append(list);panel.append(group);
+  }
+  return panel;
+}
+function numberSearchReference(query,hits){
+  const trim=String(query||"").trim();
+  let found=numberReference(trim);
+  if(!found&&/^(numbers?|counting numbers)$/i.test(trim))found={key:"numbers",active:null,currency:false};
+  if(!found){
+    const q=searchCompact(trim);
+    for(const n of numberGroups.flatMap(([,ns])=>ns)){
+      const reading=numberReading(n);
+      if(q&&[searchCompact(reading),searchCompact(reading+" en")].includes(q)){found={key:"numbers",active:n,currency:q===searchCompact(reading+" en")};break}
+    }
+  }
+  if(!found)return null;
+  // Existing lesson vocabulary already has the same reference in its details.
+  if(hits.some(({word})=>{const same=numberReference(word.jp);return same&&same.active===found.active&&same.currency===found.currency}))return null;
+  const raw=found.active===null?(found.currency?"円":"numbers"):String(found.active)+(found.currency?"円":"");
+  const control=numberReferenceControl(found);
+  return add(el("article","search-result number-search-result"),add(el("div","number-search-heading"),el("strong","search-romaji",found.active===null?"Numbers":numberReading(found.active)+(found.currency?"-en":"")),el("small","muted",found.active===null?"Number reference":raw+" · Number reference")),control);
+}
+function numberReferenceControl(found){
+  const section=el("section","counter-reference number-reference");
+  const panel=el("div","counter-reference-panel");panel.hidden=true;
+  const button=btn("",event=>{
+    event.stopPropagation();const open=panel.hidden;panel.hidden=!open;button.setAttribute("aria-expanded",String(open));chevron.textContent=open?"▾":"›";
+    if(open&&!panel.childElementCount)panel.append(numberReferencePanel(found));
+  },"counter-reference-toggle");
+  const chevron=el("span","counter-chevron","›");chevron.setAttribute("aria-hidden","true");
+  button.append(el("span","","Numbers · 0–90,000"),chevron);button.setAttribute("aria-expanded","false");
+  return add(section,button,panel);
+}
 function counterReference(jp,ro="",word=null){
   const head=dictionaryHead(jp).normalize("NFKC").replace(/才$/,"歳");
   let key,active=null;
@@ -210,10 +322,11 @@ function counterReference(jp,ro="",word=null){
   else if(fullDate){key="dates";active=Number(fullDate[1]);}
   // A day duration (e.g. ichinichi) is not a calendar date.
   if(key==="dates"&&(/duration/i.test(word?.group||"")||/^(?:one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+) days?$/i.test(word?.en||"")||blankNorm(ro)==="ichinichi"))return null;
-  return key?{key,active}:null;
+  return key?{key,active}:numberReference(head);
 }
 function counterReferenceControl(jp,ro="",word=null){
   const found=counterReference(jp,ro,word);if(!found)return null;
+  if(found.key==="numbers")return numberReferenceControl(found);
   const {key,active}=found,ref=counterReferences[key];
   const section=el("section","counter-reference");
   const panel=el("div","counter-reference-panel");panel.hidden=true;
@@ -245,7 +358,8 @@ function drawSentenceWordDetail(panel,sentence,jp,type,ro){
   const word=sentenceWordLookup(jp,ro),note=Object.hasOwn(sentenceWordNotes,jp)?sentenceWordNotes[jp]:null;
   const particle=type==="part"?particleGuide.find(t=>t[0]===jp):null;
   panel.append(add(el("div","sentence-word-title"),studyToken(jp,type,ro),el("small","muted",particle?"Particle":word?labels[word.type]||"Word":labels[type]||"Word")));
-  panel.append(para(note?.meaning||particle?.[2]||word?.en||"No separate meaning in the lesson vocabulary.","sentence-word-meaning"));
+  const numeric=numberReference(jp);
+  panel.append(para(note?.meaning||particle?.[2]||word?.en||(numeric?.active!=null?numeric.active.toLocaleString("en-US")+(numeric.currency?" yen":""):"No separate meaning in the lesson vocabulary."),"sentence-word-meaning"));
   if(note?.note||particle?.[3]||word?.usage)panel.append(para(note?.note||particle?.[3]||word.usage,"muted sentence-word-note"));
   add(panel,counterReferenceControl(jp,ro,word));
   const related=note?.related|| (word?.variantGroup?entries("words",lessons).filter(w=>w.variantGroup===word.variantGroup&&w.jp!==word.jp).map(w=>[w.jp,w.romaji,w.register||w.en]):[]);
@@ -2573,8 +2687,10 @@ function openWordSearch(restored=null){
     const query=input.value||"";
     if(!searchFold(query)){status.textContent=lessons.length?"All lessons · offline dictionary":"Lessons are still loading…";results.append(para("Try “ikimasu”, “おいしい” or “mother”.","search-hint muted"));return}
     if(!lessons.length){status.textContent="Lessons are still loading…";return}
-    const hits=lookupWords(query);status.textContent=hits.length?hits.length+" matching "+(hits.length===1?"word":"words"):"No matching words";
-    if(!hits.length){results.append(para("Try a shorter word, a different spelling, or the English meaning.","search-hint muted"));return}
+    const hits=lookupWords(query),numberRef=numberSearchReference(query,hits);
+    status.textContent=hits.length?hits.length+" matching "+(hits.length===1?"word":"words")+(numberRef?" · number reference":""):numberRef?"Number reference":"No matching words";
+    if(numberRef)results.append(numberRef);
+    if(!hits.length){if(!numberRef)results.append(para("Try a shorter word, a different spelling, or the English meaning.","search-hint muted"));return}
     for(const {word,form} of hits.slice(0,visible)){
       const detail=el("div","search-word-detail");detail.hidden=true;
       const button=btn("",()=>{
@@ -3987,7 +4103,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState!==
 // Check installed PWA updates on launch, resume, reconnect and periodically.
 let offlinePdfStatus="";
 async function downloadOfflinePdfs(){if(!navigator.serviceWorker?.controller){offlinePdfStatus="Open the app once while connected, then try again.";render();return}if(offlinePdfStatus.startsWith("Downloading"))return;offlinePdfStatus="Downloading PDFs…";render();const channel=new MessageChannel();let timer=setTimeout(()=>{offlinePdfStatus="Download interrupted. Try again on Wi-Fi.";if(view==="settings")render();channel.port1.close()},240000);channel.port1.onmessage=({data})=>{if(data?.type!=="PDF_PROGRESS")return;offlinePdfStatus=data.done?`${data.saved} / ${data.total} PDFs available offline${data.saved===data.total?".":". Retry to download the rest."}`:`Downloading PDFs… ${data.saved} / ${data.total}`;if(view==="settings")render();if(data.done){clearTimeout(timer);channel.port1.close()}};navigator.serviceWorker.controller.postMessage({type:"CACHE_PDFS"},[channel.port2])}
-const APP_VERSION="3.5.22";
+const APP_VERSION="3.5.23";
 let updateRegistration=null, lastUpdateCheck=0, updateBusy=false, reloadPending=false, hadController=!!navigator.serviceWorker?.controller, updateTimer=null;
 let updateStatus="Automatic checks are enabled.",updateRecovery=false,observedWorker=null,updateRetryTimer=null,updateInitializing=false,updateListenerAdded=false;
 function setUpdateStatus(message,recovery=false){
