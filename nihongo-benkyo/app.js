@@ -185,12 +185,69 @@ const sentenceWordNotes={
   "その":{meaning:"that (before a noun)",note:"Refers to something near the listener or something just mentioned."},
   "あの":{meaning:"that over there (before a noun)",note:"Refers to something away from both speaker and listener."}
 };
+// Reference lists are independent of learned-word IDs and available offline.
+const counterReferences={
+  people:{title:"People · 1–10",suffix:"人",question:"何人",reading:"nan-nin",meaning:"How many people?",readings:"hitori futari san-nin yo-nin go-nin roku-nin nana-nin hachi-nin kyū-nin jū-nin".split(" "),special:[1,2,4]},
+  dates:{title:"Days of the month · 1–31",suffix:"日",question:"何日",reading:"nan-nichi",meaning:"Which day of the month?",readings:"tsuitachi futsuka mikka yokka itsuka muika nanoka yōka kokonoka tōka jūichi-nichi jūni-nichi jūsan-nichi jūyokka jūgo-nichi jūroku-nichi jūshichi-nichi jūhachi-nichi jūku-nichi hatsuka nijūichi-nichi nijūni-nichi nijūsan-nichi nijūyokka nijūgo-nichi nijūroku-nichi nijūshichi-nichi nijūhachi-nichi nijūku-nichi sanjū-nichi sanjūichi-nichi".split(" "),special:[1,2,3,4,5,6,7,8,9,10,14,20,24]},
+  age:{title:"Age · 1–20 years old",suffix:"歳",question:"何歳",reading:"nan-sai",meaning:"How old?",readings:"issai ni-sai san-sai yon-sai go-sai roku-sai nana-sai hassai kyū-sai jussai jūissai jūni-sai jūsan-sai jūyon-sai jūgo-sai jūroku-sai jūnana-sai jūhassai jūkyū-sai hatachi".split(" "),special:[1,8,10,11,18,20]}
+};
+function counterNumber(raw){
+  if(/^\d+$/.test(raw))return Number(raw);
+  const digits="〇一二三四五六七八九";
+  if(raw==="十")return 10;
+  if(raw.includes("十")){const [a,b]=raw.split("十");return (a?digits.indexOf(a):1)*10+(b?digits.indexOf(b):0)}
+  return digits.indexOf(raw);
+}
+function counterReference(jp,ro="",word=null){
+  const head=dictionaryHead(jp).normalize("NFKC").replace(/才$/,"歳");
+  let key,active=null;
+  if(head==="何人"&&blankNorm(ro)!=="nanijin")key="people";
+  if(["何歳","歳","おいくつ"].includes(head))key="age";
+  if(head==="何日")key="dates";
+  const match=head.match(/^([0-9一二三四五六七八九十〇]+)(人|日|歳)$/);
+  const fullDate=head.match(/^\d+月(\d+)日$/);
+  if(match){key={人:"people",日:"dates",歳:"age"}[match[2]];active=counterNumber(match[1]);}
+  else if(fullDate){key="dates";active=Number(fullDate[1]);}
+  // A day duration (e.g. ichinichi) is not a calendar date.
+  if(key==="dates"&&(/duration/i.test(word?.group||"")||/^(?:one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+) days?$/i.test(word?.en||"")||blankNorm(ro)==="ichinichi"))return null;
+  return key?{key,active}:null;
+}
+function counterReferenceControl(jp,ro="",word=null){
+  const found=counterReference(jp,ro,word);if(!found)return null;
+  const {key,active}=found,ref=counterReferences[key];
+  const section=el("section","counter-reference");
+  const panel=el("div","counter-reference-panel");panel.hidden=true;
+  const button=btn("",event=>{
+    event.stopPropagation();
+    const open=panel.hidden;panel.hidden=!open;button.setAttribute("aria-expanded",String(open));
+    chevron.textContent=open?"▾":"›";
+    if(open&&!panel.childElementCount){
+      panel.append(para(ref.reading+" · "+ref.question+" · "+ref.meaning,"muted counter-question"));
+      const list=el("ol","counter-reference-list");
+      ref.readings.forEach((reading,index)=>{
+        const n=index+1;
+        const japanese=key==="people"?"一二三四五六七八九十"[index]+"人":n+ref.suffix;
+        const meaning=key==="people"?n+(n===1?" person":" people"):key==="age"?n+(n===1?" year old":" years old"):"Day "+n;
+        const item=add(el("li","counter-reference-row"),el("span","counter-reference-number",String(n)),add(el("div","counter-reference-reading"),el("strong","",reading),el("small","muted",japanese)),el("span","counter-reference-meaning",meaning));
+        if(n===active)item.setAttribute("aria-current","true");
+        if(ref.special.includes(n))item.classList.add("counter-special");
+        list.append(item);
+      });
+      panel.append(list,para("Highlighted readings have special or shortened forms.","muted counter-reference-note"));
+      if(key==="age")panel.append(para("10: jussai or jissai. 20: hatachi.","muted counter-reference-note"));
+    }
+  },"counter-reference-toggle");
+  const chevron=el("span","counter-chevron","›");chevron.setAttribute("aria-hidden","true");
+  button.append(el("span","",ref.title),chevron);button.setAttribute("aria-expanded","false");
+  return add(section,button,panel);
+}
 function drawSentenceWordDetail(panel,sentence,jp,type,ro){
   const word=sentenceWordLookup(jp,ro),note=Object.hasOwn(sentenceWordNotes,jp)?sentenceWordNotes[jp]:null;
   const particle=type==="part"?particleGuide.find(t=>t[0]===jp):null;
   panel.append(add(el("div","sentence-word-title"),studyToken(jp,type,ro),el("small","muted",particle?"Particle":word?labels[word.type]||"Word":labels[type]||"Word")));
   panel.append(para(note?.meaning||particle?.[2]||word?.en||"No separate meaning in the lesson vocabulary.","sentence-word-meaning"));
   if(note?.note||particle?.[3]||word?.usage)panel.append(para(note?.note||particle?.[3]||word.usage,"muted sentence-word-note"));
+  add(panel,counterReferenceControl(jp,ro,word));
   const related=note?.related|| (word?.variantGroup?entries("words",lessons).filter(w=>w.variantGroup===word.variantGroup&&w.jp!==word.jp).map(w=>[w.jp,w.romaji,w.register||w.en]):[]);
   if(related.length){
     const list=el("div","sentence-word-related");list.append(el("small","muted","Related words"));
@@ -541,7 +598,7 @@ function compactWordCard(x,{showLesson=false,showVerbClass=false}={}){
       const forms=vocabularyForms(x);
       const test=forms?formTestToggle(cell,forms,isVerb(x)?"verb forms":"adjective forms"):null;
       if(test||examples)cell.append(add(el("div","vocabulary-card-actions"),test,examples));
-      add(cell,timeWordVisuals(x),forms);
+      add(cell,counterReferenceControl(x.jp,x.romaji,x),timeWordVisuals(x),forms);
       }
     }
     if(x.type==="noun"&&examples?.getAttribute("aria-expanded")==="false"){
@@ -1955,7 +2012,7 @@ function timeWordVisuals(word){
   if(group==="Days of the week")visuals.append(timeDiagram("Days of the week",weekTimeline,head,"week"));
   const date=head.match(/^(\d+月)(\d+日)$/);
   if(group==="Months"||date)visuals.append(timeDiagram("Months of the year",calendarDiagramSteps("月",12),date?.[1]||head,"calendar months"));
-  if(group==="Days of the month"||date)visuals.append(timeDiagram("Days of the month",calendarDiagramSteps("日",31),date?.[2]||head,"calendar"));
+  if((group==="Days of the month"||date)&&!counterReference(word.jp,word.romaji,word))visuals.append(timeDiagram("Days of the month",calendarDiagramSteps("日",31),date?.[2]||head,"calendar"));
   return visuals.childElementCount?visuals:null;
 }
 const sportWords=new Set(["スポーツ","サッカー","野球","卓球","相撲","クリケット","テニス","バスケットボール","バレーボール"]);
@@ -2435,6 +2492,7 @@ function searchFormExampleControl(word,form,owner,resolveExamples=null){
 function searchWordDetail(word,container){
   if(dictionaryHead(word.jp)==="申す")container.append(para("Humble verb meaning “to say”. X to mōshimasu is a polite way to introduce yourself. The negative forms normally mean not saying something, rather than refusing to give your name.","muted"));
   if(word.usage)container.append(para(word.usage,"muted"));
+  add(container,counterReferenceControl(word.jp,word.romaji,word));
   const variants=word.variantGroup?entries("words",lessons).filter(w=>w.variantGroup===word.variantGroup&&w.jp!==word.jp):[];
   if(variants.length){container.append(el("h3","","Related words"));for(const v of variants)container.append(add(el("div","search-related"),wordCard(v),el("span","",v.en)))}
   const forms=wordForms(word);
@@ -3730,7 +3788,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState!==
 // Check installed PWA updates on launch, resume, reconnect and periodically.
 let offlinePdfStatus="";
 async function downloadOfflinePdfs(){if(!navigator.serviceWorker?.controller){offlinePdfStatus="Open the app once while connected, then try again.";render();return}if(offlinePdfStatus.startsWith("Downloading"))return;offlinePdfStatus="Downloading PDFs…";render();const channel=new MessageChannel();let timer=setTimeout(()=>{offlinePdfStatus="Download interrupted. Try again on Wi-Fi.";if(view==="settings")render();channel.port1.close()},240000);channel.port1.onmessage=({data})=>{if(data?.type!=="PDF_PROGRESS")return;offlinePdfStatus=data.done?`${data.saved} / ${data.total} PDFs available offline${data.saved===data.total?".":". Retry to download the rest."}`:`Downloading PDFs… ${data.saved} / ${data.total}`;if(view==="settings")render();if(data.done){clearTimeout(timer);channel.port1.close()}};navigator.serviceWorker.controller.postMessage({type:"CACHE_PDFS"},[channel.port2])}
-const APP_VERSION="3.5.19";
+const APP_VERSION="3.5.20";
 let updateRegistration=null, lastUpdateCheck=0, updateBusy=false, reloadPending=false, hadController=!!navigator.serviceWorker?.controller, updateTimer=null;
 let updateStatus="Automatic checks are enabled.",updateRecovery=false,observedWorker=null,updateRetryTimer=null,updateInitializing=false,updateListenerAdded=false;
 function setUpdateStatus(message,recovery=false){

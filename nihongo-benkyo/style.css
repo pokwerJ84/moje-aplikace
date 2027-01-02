@@ -895,3 +895,20 @@ html:not([data-theme=dark]) .vocabulary-opposite-link[aria-pressed=true] {color:
 /* Sentence-chip conjugations now use the same compact example controls. */
 .sentence-form-with-examples > .search-form-example-trigger{grid-column:1/-1;justify-self:start;min-height:38px;font-size:13px;padding:6px 12px}
 .sentence-form-with-examples > .search-form-example-panel{grid-column:1/-1;min-width:0}
+
+/* Compact, accessible counter reference, matching the existing study palette. */
+.counter-reference{width:100%;min-width:0;margin:10px 0;box-sizing:border-box}
+.counter-reference-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;text-align:left;font-weight:650;padding:10px 12px;color:var(--ink);border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.counter-chevron{font-size:20px;line-height:1;color:var(--muted)}
+.counter-reference-panel{padding:8px 0 0;min-width:0}
+.counter-reference-panel[hidden]{display:none}
+.counter-question,.counter-reference-note{font-size:12px;line-height:1.4;margin:6px 2px}
+.counter-reference-list{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.counter-reference-row{display:grid;grid-template-columns:2ch minmax(0,1fr) minmax(0,33%);align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;min-width:0;text-align:left;background:var(--surface)}
+.counter-reference-number{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.counter-reference-reading{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.counter-reference-reading strong{font-size:14px;line-height:1.25}
+.counter-reference-reading small{font-size:12px}
+.counter-reference-meaning{font-size:12px;overflow-wrap:anywhere;text-align:right;color:var(--muted)}
+.counter-reference-row.counter-special .counter-reference-reading strong{color:var(--accent)}
+.counter-reference-row[aria-current=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
